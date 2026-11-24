@@ -1,0 +1,4 @@
+# Python 3.9 vagy újabb
+paho-mqtt>=2.0      # MQTT kliens (2. résztől)
+pytest>=7.0         # tesztek
+matplotlib>=3.5     # grafikonok (opcionális, a szimulációs ábrákhoz)

@@ -1,0 +1,48 @@
+{
+  "_leiras": "A rendszer minden paramétere egy helyen. Mértékegységek a kulcsnevekben: _C = °C, _s = másodperc, _per_perc = 1/perc, _C_per_perc = °C/perc, _C_perc = °C·perc.",
+
+  "kamra": {
+    "_leiras": "Egyszerű, egytárolós hőmodell: dT/dt = k*(T_kinti - T) - hűtés. A paraméterek kimondott feltételezések, nem mért értékek.",
+    "kezdo_hom_C": 5.0,
+    "kinti_hom_C": 20.0,
+    "szivargas_k_per_perc": 0.02,
+    "kompresszor_hutes_C_per_perc": 0.8,
+    "termosztat_be_C": 6.0,
+    "termosztat_ki_C": 3.0,
+    "ajto_nyitva_k_per_perc": 0.3,
+    "tartalek_hutes_C_per_perc": 0.6
+  },
+
+  "szenzor": {
+    "_leiras": "Olcsó digitális hőmérő (pl. DS18B20, ±0,5 °C) modellje. A ±0,5 °C-ot kb. 2 szórásnak vesszük.",
+    "azonosito": "T1-hatso",
+    "zaj_szoras_C": 0.25,
+    "pontossag_C": 0.5,
+    "idoallando_s": 60.0,
+    "felbontas_C": 0.1,
+    "mintavetel_s": 10.0,
+    "kiesesi_valoszinuseg": 0.0
+  },
+
+  "szimulacio": {
+    "lepes_s": 1.0,
+    "veletlen_mag": 42
+  },
+
+  "riasztas": {
+    "_leiras": "A 3. részben használjuk. also/felso_hatar_C: a megengedett tartomány; hatar_C_perc: a halmozott hőterhelés riasztási határa.",
+    "also_hatar_C": 2.0,
+    "felso_hatar_C": 8.0,
+    "hatar_C_perc": 15.0,
+    "figyelmeztetes_arany": 0.5,
+    "csend_idotullepes_s": 30.0
+  },
+
+  "mqtt": {
+    "_leiras": "A 2. részben használjuk.",
+    "broker_cim": "localhost",
+    "broker_port": 1883,
+    "websocket_port": 9001,
+    "topic_elotag": "hutolanc"
+  }
+}

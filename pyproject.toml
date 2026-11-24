@@ -1,0 +1,9 @@
+[project]
+name = "hutolanc"
+version = "0.1.0"
+description = "Hűtőlánc-felügyelet MQTT-alapon (Ipar 4.0 házi feladat)"
+requires-python = ">=3.9"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
