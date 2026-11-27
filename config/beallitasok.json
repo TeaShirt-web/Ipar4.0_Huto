@@ -39,10 +39,11 @@
   },
 
   "mqtt": {
-    "_leiras": "A 2. részben használjuk.",
+    "_leiras": "qos_meres: a mérések QoS-szintje. 1 = legalább egyszer (nem vész el, de duplán is megérkezhet; a feldolgozó a sorszám alapján kiszűri).",
     "broker_cim": "localhost",
     "broker_port": 1883,
     "websocket_port": 9001,
-    "topic_elotag": "hutolanc"
+    "topic_elotag": "hutolanc",
+    "qos_meres": 1
   }
 }
