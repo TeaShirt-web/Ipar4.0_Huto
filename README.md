@@ -22,7 +22,7 @@ riasztást takarít meg a halmozott hőterhelésen alapuló szabály, és mennyi
 | 1 | Konfiguráció, hűtőkamra-modell, szenzormodell, forgatókönyvek, tesztek | ✅ kész |
 | 2 | Publikáló → Mosquitto → feliratkozó (működő adatút) | ✅ kész |
 | 3 | Halmozott hőterhelés, riasztási szabályok, beavatkozás | ✅ kész |
-| 4 | Műszerfal | ⏳ |
+| 4 | Műszerfal | ✅ kész |
 | 5 | Kísérletek, mérések, grafikonok | ⏳ |
 | 6 | SysML- és architektúraábrák | ⏳ |
 | 7 | Műszaki jelentés, videó | ⏳ |
@@ -42,6 +42,7 @@ src/hutolanc/
   publikalo.py            a szimulált mérések küldése MQTT-n, Last Will
   feldolgozo.py           feliratkozó: ellenőrzés, hézag, duplikátum, késleltetés, csend, döntés, CSV-napló
   hoterheles.py           halmozott hőterhelés, a két riasztási szabály, tartalékhűtés-vezérlő
+dashboard/index.html      böngészős műszerfal (MQTT WebSocketen, külön szerver nélkül)
 config/mosquitto.conf     broker-beállítás (1883: programok, 9001: WebSocket a műszerfalnak)
 scripts/inditas.bat       broker + feldolgozó + publikáló indítása három ablakban (Windows)
 tests/                    pytest tesztek (al_broker.py: memóriában futó ál-broker a tesztekhez)
@@ -65,7 +66,8 @@ docs/                     témaválasztó adatlap, később ábrák és a jelent
 ```
 python -m pytest -v
 ```
-A `tests/test_vegpont.py` csak akkor fut le, ha a gépen fut a Mosquitto (különben kihagyja).
+A `tests/test_vegpont.py` csak akkor fut le, ha a gépen fut a Mosquitto, a `tests/test_muszerfal.py`
+pedig csak akkor, ha telepítve van a playwright és a Chrome (különben kihagyják).
 
 **Szimuláció MQTT nélkül** (valódi és mért hőmérséklet, grafikonnal):
 ```
@@ -116,7 +118,7 @@ A QoS 1 miatt egy üzenet duplán is megérkezhet; a feldolgozó a sorszám alap
 ```
 scripts\inditas.bat ajtonyitas 1
 ```
-Három ablak nyílik: broker, feldolgozó, publikáló. Az első paraméter a forgatókönyv
+Három ablak nyílik (broker, feldolgozó, publikáló), és a böngészőben megnyílik a műszerfal. Az első paraméter a forgatókönyv
 (`normal`, `ajtonyitas`, `kompresszorhiba`), a második a gyorsítás (1 = valós idő,
 10 s-onként egy mérés).
 
@@ -134,6 +136,28 @@ késleltetés min/medián/p95/p99/max), és a `results/futas/` mappába menti a 
 - a publikáló ablakát bezárva vagy Ctrl+C-vel leállítva a feldolgozó `publikáló OFFLINE`
   (Last Will), majd 30 s után `NINCS ADAT` eseményt jelez;
 - `--kieses 0.1`-gyel a feldolgozó jelzi a kimaradt sorszámokat.
+
+## Műszerfal (4. rész)
+
+A `dashboard/index.html` fájlt elég megnyitni a böngészőben (dupla kattintás). Csatlakozik a
+brokerhez WebSocketen (`ws://localhost:9001`), és feliratkozik a `hutolanc/#` topicokra.
+Az MQTT-könyvtárat (mqtt.js) az internetről tölti be, a diagramot maga rajzolja.
+
+![Műszerfal beavatkozással](results/muszerfal/muszerfal_beavatkozassal.png)
+
+| Elem | Mit mutat | Forrás |
+|---|---|---|
+| Állapotkártya | RENDBEN / FIGYELMEZTETÉS / LÁNC MEGSZAKADT a halmozott szabály szerint; NINCS ADAT, ha a beállított ideig nem jön mérés; PUBLIKÁLÓ OFFLINE (Last Will) | `feldolgozott`, `allapot` |
+| Hőmérséklet | az utolsó mért érték és a szimulációs idő | `feldolgozott` |
+| Halmozott hőterhelés | H a határhoz képest, sávval; a jelölő a figyelmeztetési szint | `feldolgozott` |
+| Tartalék hűtés | BE / KI (a beavatkozás állapota) | `feldolgozott` |
+| Adatút | végponti késleltetés, kimaradt üzenetek száma | `feldolgozott` |
+| A két szabály | a küszöb- és a halmozott szabály állapota egymás mellett, a küszöbriasztások száma | `feldolgozott` |
+| Diagram | mért hőmérséklet (8 °C feletti rész színezve), H a jobb tengelyen, a tartalék hűtés időszakai | `feldolgozott` |
+| Eseménynapló | riasztások, beavatkozások, online/offline, adatcsend | `riasztas`, `parancs`, `allapot` |
+
+Mivel a `feldolgozott` üzenet megőrzött (retained), a később megnyitott műszerfal azonnal a
+legutolsó állapotot mutatja. Ha a sorszám visszaesik (új futás), a műszerfal tiszta lappal indul.
 
 ## Döntés és beavatkozás (3. rész)
 
@@ -231,3 +255,16 @@ hőmérsékletű tömeg; a kinti hőmérséklet állandó (20 °C); a hűtőtelj
 | Kompresszorhiba, 10 különböző zajjal | a halmozott riasztás 0–120 s-mal a valódi megszakadás után jön |
 | Beavatkozás | nélküle a lánc megszakad, vele nem |
 | Teljes MQTT-lánc | riasztás és feldolgozott állapot kimegy; a parancs eljut a publikálóig, és a kamrában bekapcsol a tartalék hűtés |
+
+## A 4. rész tesztjei (böngészőben, `tests/test_muszerfal.py`)
+
+Egy szimulált szállítmány (ajtónyitás a 15., kompresszorhiba az 50. percben) teljes üzenetsorát
+játssza le a műszerfalnak, ál-MQTT-klienssel, fej nélküli Chrome-ban. A képernyőképek a
+`results/muszerfal/` mappába kerülnek.
+
+| Teszt | Elvárt viselkedés |
+|---|---|
+| Beavatkozással | az állapot FIGYELMEZTETÉS (a szállítmány megmenekült); a naplóban a küszöbriasztás, a beavatkozás és az ONLINE jelzés; két görbe a diagramon |
+| Beavatkozás nélkül, sötét téma | LÁNC MEGSZAKADT; utána az `offline` üzenetre PUBLIKÁLÓ OFFLINE |
+| Adatcsend | a beállított idő után NINCS ADAT a kártyán és a naplóban |
+| Új futás | a visszaeső sorszám tiszta lapot nyit |
