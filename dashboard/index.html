@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hűtőlánc-felügyelet – műszerfal</title>
+<!-- MQTT-kliens a böngészőben (MQTT WebSocketen át). Internetkapcsolat kell hozzá. -->
+<script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --kartya: #ffffff; --szoveg: #1d2330; --halvany: #667085; --vonal: #e3e6eb;
+    --zold: #1a7f4b; --zold-bg: #e5f5ec; --sarga: #9a6200; --sarga-bg: #fff3d6;
+    --piros: #b42318; --piros-bg: #fde8e7; --szurke: #475467; --szurke-bg: #eceef2;
+    --kek: #2563eb; --lila: #7c3aed;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --kartya: #1b1f27; --szoveg: #e6e8ec; --halvany: #98a2b3; --vonal: #2c323d;
+      --zold: #4ade80; --zold-bg: #12301f; --sarga: #fbbf24; --sarga-bg: #3a2c0b;
+      --piros: #f87171; --piros-bg: #3d1515; --szurke: #cbd5e1; --szurke-bg: #2a303b;
+      --kek: #60a5fa; --lila: #a78bfa;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--szoveg); font-size: 15px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+           padding: 14px 24px; background: var(--kartya); border-bottom: 1px solid var(--vonal); }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  h1 small { font-weight: 400; color: var(--halvany); font-size: 13px; margin-left: 6px; }
+  .beallitas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--halvany); }
+  .beallitas input, .beallitas select, .beallitas button {
+    font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--vonal);
+    background: var(--bg); color: var(--szoveg); }
+  .beallitas button { cursor: pointer; background: var(--kek); color: #fff; border-color: var(--kek); }
+  .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  main { padding: 20px 24px; display: grid; gap: 16px; max-width: 1400px; margin: 0 auto; }
+  .kartya { background: var(--kartya); border: 1px solid var(--vonal); border-radius: 12px; padding: 16px 18px; }
+  .kartya h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--halvany);
+               margin: 0 0 10px; font-weight: 600; }
+  #allapot { display: flex; align-items: center; gap: 20px; padding: 20px 24px; border-radius: 12px;
+             border: 1px solid transparent; }
+  #allapot .nagy { font-size: 30px; font-weight: 700; letter-spacing: .02em; }
+  #allapot .reszlet { color: inherit; opacity: .85; font-size: 14px; margin-top: 4px; }
+  .s-RENDBEN { background: var(--zold-bg); color: var(--zold); }
+  .s-FIGYELMEZTETES { background: var(--sarga-bg); color: var(--sarga); }
+  .s-MEGSZAKADT { background: var(--piros-bg); color: var(--piros); }
+  .s-NINCS { background: var(--szurke-bg); color: var(--szurke); }
+  .racs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  .kpi .ertek { font-size: 28px; font-weight: 700; }
+  .kpi .egyseg { font-size: 14px; color: var(--halvany); font-weight: 400; margin-left: 2px; }
+  .kpi .al { font-size: 12px; color: var(--halvany); margin-top: 4px; }
+  .sav { height: 8px; background: var(--vonal); border-radius: 4px; margin-top: 8px; position: relative; overflow: hidden; }
+  .sav > div { height: 100%; width: 0; border-radius: 4px; background: var(--zold); transition: width .3s; }
+  .sav .jelolo { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--szoveg); opacity: .55; z-index: 1; }
+  .ketto { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .szabaly { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .szabaly .nev { font-weight: 600; }
+  .szabaly .leiras { font-size: 12px; color: var(--halvany); margin-top: 2px; }
+  .also { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  #grafikon svg { width: 100%; height: 320px; display: block; }
+  #grafikon text { font-size: 11px; fill: var(--halvany); }
+  .jelmagyarazat { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--halvany); margin-top: 6px; }
+  .jelmagyarazat span::before { content: ""; display: inline-block; width: 14px; height: 3px;
+                                 vertical-align: middle; margin-right: 6px; background: var(--c); }
+  #naplo { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; font-size: 13px; }
+  #naplo li { padding: 7px 0; border-bottom: 1px solid var(--vonal); display: flex; gap: 10px; }
+  #naplo time { color: var(--halvany); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #naplo .p { color: var(--piros); font-weight: 600; } #naplo .s { color: var(--sarga); font-weight: 600; }
+  #naplo .z { color: var(--zold); } #naplo .k { color: var(--kek); font-weight: 600; }
+  .ures { color: var(--halvany); font-size: 13px; }
+  @media (max-width: 900px) { .ketto, .also { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hűtőlánc-felügyelet <small>műszerfal</small></h1>
+  <div class="beallitas">
+    <label>Broker <input id="broker" value="ws://localhost:9001" size="20"></label>
+    <label>Előtag <input id="elotag" value="hutolanc" size="8"></label>
+    <label>Csend [s] <input id="csend" type="number" value="30" min="1" style="width:80px"></label>
+    <button id="csatlakozas">Csatlakozás</button>
+    <span id="kapcsolat" class="pill s-NINCS">nincs kapcsolat</span>
+    <label>Szállítmány <select id="szallitmany"><option value="">–</option></select></label>
+  </div>
+</header>
+
+<main>
+  <section id="allapot" class="s-NINCS" aria-live="polite">
+    <div>
+      <div class="nagy" id="allapot-szoveg">NINCS ADAT</div>
+      <div class="reszlet" id="allapot-reszlet">Csatlakozz a brokerhez, és indítsd el a publikálót és a feldolgozót.</div>
+    </div>
+  </section>
+
+  <section class="racs">
+    <div class="kartya kpi"><h2>Hőmérséklet</h2>
+      <div class="ertek" id="k-hom">–<span class="egyseg">°C</span></div>
+      <div class="al" id="k-hom-al">megengedett: 2–8 °C</div></div>
+    <div class="kartya kpi"><h2>Halmozott hőterhelés</h2>
+      <div class="ertek" id="k-h">–<span class="egyseg">°C·perc</span></div>
+      <div class="sav"><div id="k-h-sav"></div><span class="jelolo" id="k-h-figy" style="left:50%"></span></div>
+      <div class="al" id="k-h-al">határ: –</div></div>
+    <div class="kartya kpi"><h2>Tartalék hűtés</h2>
+      <div class="ertek" id="k-tartalek">–</div>
+      <div class="al" id="k-tartalek-al">beavatkozás (aktuátor)</div></div>
+    <div class="kartya kpi"><h2>Adatút</h2>
+      <div class="ertek" id="k-kesl">–<span class="egyseg">ms</span></div>
+      <div class="al" id="k-kesl-al">késleltetés · kimaradt: –</div></div>
+  </section>
+
+  <section class="ketto">
+    <div class="kartya szabaly">
+      <div><div class="nev">Küszöbszabály <span class="leiras">(alapeset)</span></div>
+        <div class="leiras">riaszt, amíg T &gt; 8 °C · eddigi riasztások: <b id="kuszob-db">0</b></div></div>
+      <span class="pill s-NINCS" id="kuszob-allapot">–</span>
+    </div>
+    <div class="kartya szabaly">
+      <div><div class="nev">Halmozott szabály <span class="leiras">(javasolt)</span></div>
+        <div class="leiras">figyelmeztet a határ felénél, riaszt a határnál</div></div>
+      <span class="pill s-NINCS" id="halmozott-allapot">–</span>
+    </div>
+  </section>
+
+  <section class="also">
+    <div class="kartya" id="grafikon"><h2>Hőmérséklet és halmozott hőterhelés</h2>
+      <svg id="svg" viewBox="0 0 800 320" preserveAspectRatio="none" role="img"
+           aria-label="A mért hőmérséklet és a halmozott hőterhelés az idő függvényében"></svg>
+      <div class="jelmagyarazat">
+        <span style="--c: var(--kek)">mért hőmérséklet [°C, bal tengely]</span>
+        <span style="--c: var(--lila)">halmozott hőterhelés [°C·perc, jobb tengely]</span>
+        <span style="--c: var(--piros)">8 °C / riasztási határ</span>
+        <span style="--c: rgba(37,99,235,.18)">tartalék hűtés bekapcsolva</span>
+      </div>
+    </div>
+    <div class="kartya"><h2>Eseménynapló</h2><ul id="naplo"><li class="ures">Még nincs esemény.</li></ul></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// --- állapot ----------------------------------------------------------------------------
+const szallitmanyok = {};           // név -> adatok
+let kivalasztott = "";
+let kliens = null;
+const $ = (id) => document.getElementById(id);
+const FELIRAT = { RENDBEN: "RENDBEN", FIGYELMEZTETES: "FIGYELMEZTETÉS", MEGSZAKADT: "LÁNC MEGSZAKADT" };
+
+function uj(nev) {
+  return { nev, pontok: [], utolso: null, online: null, utolsoFogadasMs: 0, esemenyek: [],
+           tartalekSavok: [], nincsAdat: false };
+}
+function sz(nev) {
+  if (!szallitmanyok[nev]) {
+    szallitmanyok[nev] = uj(nev);
+    const o = document.createElement("option"); o.value = o.textContent = nev;
+    $("szallitmany").appendChild(o);
+    if (!kivalasztott) { kivalasztott = nev; $("szallitmany").value = nev; }
+  }
+  return szallitmanyok[nev];
+}
+function esemeny(s, tipus, szoveg, szimS) {
+  s.esemenyek.unshift({ tipus, szoveg, ido: new Date(), szimS });
+  if (s.esemenyek.length > 200) s.esemenyek.pop();
+}
+
+// --- üzenetek feldolgozása -----------------------------------------------------------------
+function uzenet(topic, szoveg) {
+  const r = topic.split("/");
+  if (r.length !== 3) return;
+  const [, nev, fajta] = r;
+  const s = sz(nev);
+  let a = null;
+  if (fajta !== "allapot") { try { a = JSON.parse(szoveg); } catch (e) { return; } }
+
+  if (fajta === "feldolgozott") {
+    if (s.utolso && a.sorszam < s.utolso.sorszam) {           // új futás indult: tiszta lap
+      const o = s.online; Object.assign(s, uj(nev)); s.online = o;
+      esemeny(s, "k", "Új futás kezdődött", a.szim_ido_s);
+    }
+    const tartalekVolt = s.utolso ? s.utolso.tartalek_hutes : false;
+    s.utolso = a;
+    s.utolsoFogadasMs = Date.now();
+    if (s.nincsAdat) { s.nincsAdat = false; esemeny(s, "z", "Ismét érkezik adat", a.szim_ido_s); }
+    s.pontok.push({ t: a.szim_ido_s / 60, T: a.homerseklet, H: a.H_C_perc });
+    if (a.tartalek_hutes && !tartalekVolt) s.tartalekSavok.push([a.szim_ido_s / 60, null]);
+    if (!a.tartalek_hutes && tartalekVolt && s.tartalekSavok.length) s.tartalekSavok.at(-1)[1] = a.szim_ido_s / 60;
+  } else if (fajta === "riasztas") {
+    // a küszöbszabály visszaváltásait nem naplózzuk: a zaj miatt 8 °C körül sűrűn váltakozik
+    if (a.szabaly === "kuszob" && a.allapot === "RENDBEN") { if (nev === kivalasztott) rajzol(); return; }
+    const t = a.allapot === "MEGSZAKADT" ? "p" : a.allapot === "FIGYELMEZTETES" ? "s" : "z";
+    const szab = a.szabaly === "kuszob" ? "Küszöbszabály" : "Halmozott szabály";
+    esemeny(s, t, `${szab}: ${FELIRAT[a.allapot]} (T = ${a.homerseklet} °C, H = ${a.H_C_perc.toFixed(2)} °C·perc)`, a.szim_ido_s);
+  } else if (fajta === "parancs") {
+    esemeny(s, "k", `Beavatkozás: tartalék hűtés ${a.be ? "BE" : "KI"}`, a.szim_ido_s);
+  } else if (fajta === "allapot") {
+    const online = szoveg.trim() === "online";
+    if (s.online !== online) esemeny(s, online ? "z" : "p", `Publikáló ${online ? "ONLINE" : "OFFLINE"}`, null);
+    s.online = online;
+  }
+  if (nev === kivalasztott) rajzol();
+}
+
+// --- megjelenítés -----------------------------------------------------------------------
+function allapotKartya(s) {
+  const csendMs = Number($("csend").value) * 1000;
+  const el = $("allapot");
+  let osztaly, szoveg, reszlet;
+  if (!s || !s.utolso) {
+    osztaly = "NINCS"; szoveg = "NINCS ADAT"; reszlet = "Még nem érkezett feldolgozott mérés.";
+  } else if (s.online === false) {
+    osztaly = "NINCS"; szoveg = "PUBLIKÁLÓ OFFLINE"; reszlet = "A szenzoroldal leállt vagy elvesztette a kapcsolatot (Last Will).";
+  } else if (Date.now() - s.utolsoFogadasMs > csendMs) {
+    osztaly = "NINCS"; szoveg = "NINCS ADAT";
+    reszlet = `${Math.round((Date.now() - s.utolsoFogadasMs) / 1000)} s óta nem jött mérés.`;
+  } else {
+    const a = s.utolso; osztaly = a.halmozott_allapot; szoveg = FELIRAT[a.halmozott_allapot];
+    reszlet = {
+      RENDBEN: "A halmozott hőterhelés a figyelmeztetési szint alatt van.",
+      FIGYELMEZTETES: "A hőterhelés elérte a határ felét – a tartalék hűtés készenlétben.",
+      MEGSZAKADT: "A hőterhelés elérte a határt: az áru minősége nem garantálható, ellenőrzés szükséges.",
+    }[a.halmozott_allapot];
+  }
+  el.className = "s-" + osztaly;
+  $("allapot-szoveg").textContent = szoveg + (s ? `  ·  ${s.nev}` : "");
+  $("allapot-reszlet").textContent = reszlet;
+}
+
+function pill(id, allapot) {
+  const e = $(id);
+  e.className = "pill s-" + (allapot || "NINCS");
+  e.textContent = allapot ? FELIRAT[allapot] : "–";
+}
+
+function kpik(s) {
+  const a = s && s.utolso;
+  const egys = (v, e) => `${v}<span class="egyseg">${e}</span>`;
+  $("k-hom").innerHTML = egys(a ? a.homerseklet.toFixed(1) : "–", "°C");
+  $("k-hom-al").textContent = a ? `megengedett: 2–8 °C · ${(a.szim_ido_s / 60).toFixed(1)}. perc` : "megengedett: 2–8 °C";
+  $("k-h").innerHTML = egys(a ? a.H_C_perc.toFixed(2) : "–", "°C·perc");
+  if (a) {
+    const arany = Math.min(1, a.H_C_perc / a.hatar_C_perc);
+    const sav = $("k-h-sav");
+    sav.style.width = (arany * 100).toFixed(1) + "%";
+    sav.style.background = a.halmozott_allapot === "MEGSZAKADT" ? "var(--piros)"
+                         : a.halmozott_allapot === "FIGYELMEZTETES" ? "var(--sarga)" : "var(--zold)";
+    $("k-h-figy").style.left = (a.figyelmeztetes_C_perc / a.hatar_C_perc * 100) + "%";
+    $("k-h-al").textContent = `határ: ${a.hatar_C_perc} °C·perc · figyelmeztetés: ${a.figyelmeztetes_C_perc}`;
+    $("k-tartalek").textContent = a.tartalek_hutes ? "BE" : "KI";
+    $("k-tartalek").style.color = a.tartalek_hutes ? "var(--kek)" : "";
+    $("k-kesl").innerHTML = egys(a.kesleltetes_ms.toFixed(1), "ms");
+    $("k-kesl-al").textContent = `késleltetés · kimaradt üzenet: ${a.kimaradt_osszes}`;
+    $("kuszob-db").textContent = a.kuszob_riasztasok;
+  }
+  pill("kuszob-allapot", a && a.kuszob_allapot);
+  pill("halmozott-allapot", a && a.halmozott_allapot);
+}
+
+function grafikon(s) {
+  const svg = $("svg"), W = 800, H = 320, bal = 44, jobb = 52, fent = 24, lent = 28;
+  const p = s ? s.pontok : [];
+  if (p.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Várakozás az adatokra…</text>`; return; }
+  const a = s.utolso, hatar = a.hatar_C_perc;
+  const t0 = p[0].t, t1 = Math.max(p.at(-1).t, t0 + 1);
+  const Tmin = Math.min(0, ...p.map(q => q.T)), Tmax = Math.max(12, ...p.map(q => q.T)) + 1;
+  const Hmax = Math.max(hatar * 1.2, ...p.map(q => q.H));
+  const x = t => bal + (t - t0) / (t1 - t0) * (W - bal - jobb);
+  const yT = T => fent + (1 - (T - Tmin) / (Tmax - Tmin)) * (H - fent - lent);
+  const yH = h => fent + (1 - h / Hmax) * (H - fent - lent);
+  const vonal = (f) => p.map((q, i) => `${i ? "L" : "M"}${x(q.t).toFixed(1)},${f(q).toFixed(1)}`).join("");
+  let o = "";
+  for (const [k, v] of s.tartalekSavok) {                     // tartalék hűtés sávjai
+    const v2 = v === null ? t1 : v;
+    o += `<rect x="${x(k)}" y="${fent}" width="${Math.max(1, x(v2) - x(k))}" height="${H - fent - lent}" fill="rgba(37,99,235,.10)"/>`;
+  }
+  for (let T = Math.ceil(Tmin / 2) * 2; T <= Tmax; T += 2) {   // rács és bal tengely
+    o += `<line x1="${bal}" x2="${W - jobb}" y1="${yT(T)}" y2="${yT(T)}" stroke="var(--vonal)"/>`;
+    o += `<text x="${bal - 6}" y="${yT(T) + 4}" text-anchor="end">${T}</text>`;
+  }
+  const nyers = Hmax / 4, nagysag = 10 ** Math.floor(Math.log10(nyers));            // jobb tengely beosztása
+  const hLepes = [1, 2, 2.5, 5, 10].map(m => m * nagysag).find(v => v >= nyers);
+  for (let h = 0; h <= Hmax + 1e-9; h += hLepes) o += `<text x="${W - jobb + 6}" y="${yH(h) + 4}">${+h.toFixed(1)}</text>`;
+  const lepes = Math.max(1, Math.round((t1 - t0) / 8 / 5) * 5) || 1;           // idő tengely
+  for (let t = Math.ceil(t0 / lepes) * lepes; t <= t1; t += lepes)
+    o += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${t} perc</text>`;
+  // 8 °C feletti rész kitöltése
+  const felett = p.map(q => `${x(q.t).toFixed(1)},${yT(Math.max(q.T, 8)).toFixed(1)}`).join(" ");
+  o += `<polygon points="${x(p[0].t)},${yT(8)} ${felett} ${x(p.at(-1).t)},${yT(8)}" fill="rgba(220,38,38,.18)"/>`;
+  o += `<line x1="${bal}" x2="${W - jobb}" y1="${yT(8)}" y2="${yT(8)}" stroke="var(--piros)" stroke-dasharray="6 4"/>`;
+  o += `<line x1="${bal}" x2="${W - jobb}" y1="${yT(2)}" y2="${yT(2)}" stroke="var(--kek)" stroke-dasharray="2 4" opacity=".6"/>`;
+  o += `<line x1="${bal}" x2="${W - jobb}" y1="${yH(hatar)}" y2="${yH(hatar)}" stroke="var(--lila)" stroke-dasharray="6 4" opacity=".7"/>`;
+  o += `<path d="${vonal(q => yT(q.T))}" fill="none" stroke="var(--kek)" stroke-width="1.6"/>`;
+  o += `<path d="${vonal(q => yH(q.H))}" fill="none" stroke="var(--lila)" stroke-width="2"/>`;
+  o += `<text x="${bal - 6}" y="12" text-anchor="end">°C</text>`;
+  o += `<text x="${W - jobb + 6}" y="12">°C·perc</text>`;
+  svg.innerHTML = o;
+}
+
+function naplo(s) {
+  const ul = $("naplo");
+  if (!s || !s.esemenyek.length) { ul.innerHTML = '<li class="ures">Még nincs esemény.</li>'; return; }
+  ul.innerHTML = s.esemenyek.map(e => {
+    const ido = e.szimS !== null && e.szimS !== undefined ? `${(e.szimS / 60).toFixed(1)}. perc` : e.ido.toLocaleTimeString("hu-HU");
+    const sz = e.szoveg.replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+    return `<li><time>${ido}</time><span class="${e.tipus}">${sz}</span></li>`;
+  }).join("");
+}
+
+function rajzol() {
+  const s = szallitmanyok[kivalasztott];
+  allapotKartya(s); kpik(s); grafikon(s); naplo(s);
+}
+
+// a csend figyelése: akkor is váltson "NINCS ADAT"-ra, ha nem jön üzenet
+setInterval(() => {
+  const csendMs = Number($("csend").value) * 1000;
+  for (const s of Object.values(szallitmanyok)) {
+    if (s.utolso && !s.nincsAdat && Date.now() - s.utolsoFogadasMs > csendMs) {
+      s.nincsAdat = true;
+      esemeny(s, "p", `NINCS ADAT: ${Math.round(csendMs / 1000)} s óta nem jött mérés`, null);
+    }
+  }
+  rajzol();
+}, 1000);
+
+// --- kapcsolat ------------------------------------------------------------------------
+function kapcsolat(szoveg, osztaly) { const e = $("kapcsolat"); e.textContent = szoveg; e.className = "pill s-" + osztaly; }
+
+function csatlakozik() {
+  if (typeof mqtt === "undefined") { kapcsolat("az mqtt.js nem töltődött be (nincs internet?)", "MEGSZAKADT"); return; }
+  if (kliens) kliens.end(true);
+  const el = $("elotag").value.trim() || "hutolanc";
+  kapcsolat("csatlakozás…", "FIGYELMEZTETES");
+  kliens = mqtt.connect($("broker").value.trim(), {
+    clientId: "muszerfal-" + Math.random().toString(16).slice(2, 8), reconnectPeriod: 2000, connectTimeout: 5000,
+  });
+  kliens.on("connect", () => { kapcsolat("kapcsolódva", "RENDBEN"); kliens.subscribe(el + "/#", { qos: 1 }); });
+  kliens.on("reconnect", () => kapcsolat("újracsatlakozás…", "FIGYELMEZTETES"));
+  kliens.on("close", () => kapcsolat("nincs kapcsolat", "MEGSZAKADT"));
+  kliens.on("error", (e) => kapcsolat("hiba: " + e.message, "MEGSZAKADT"));
+  kliens.on("message", (topic, payload) => uzenet(topic, new TextDecoder().decode(payload)));
+}
+
+$("csatlakozas").addEventListener("click", csatlakozik);
+$("szallitmany").addEventListener("change", (e) => { kivalasztott = e.target.value; rajzol(); });
+window.addEventListener("load", csatlakozik);
+rajzol();
+</script>
+</body>
+</html>
