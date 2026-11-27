@@ -1,6 +1,6 @@
 """Feldolgozó (feliratkozó): fogadja és értelmezi a méréseket.
 
-A 2. részben a feladata az adatút megbízhatóságának figyelése és mérése:
+Az adatút megbízhatóságának figyelése és mérése (2. rész):
   - üzenetellenőrzés (formátum, mértékegység, valószerű érték),
   - üzenetvesztés észlelése a sorszámhézagokból,
   - duplikált üzenetek kiszűrése (QoS 1-nél előfordulhat),
@@ -8,7 +8,11 @@ A 2. részben a feladata az adatút megbízhatóságának figyelése és mérés
   - csend figyelése: ha a megadott ideig nem jön adat, "nincs adat" állapot,
   - a publikáló online/offline állapotának követése (Last Will),
   - minden üzenet naplózása CSV-be.
-A 3. részben ide kerül a halmozott hőterhelés, a riasztás és a beavatkozás.
+Döntés és beavatkozás (3. rész), szállítmányonként:
+  - a két riasztási szabály kiértékelése (küszöb és halmozott hőterhelés),
+  - állapotváltozáskor riasztás publikálása (.../riasztas),
+  - minden mérés után a feldolgozott állapot publikálása (.../feldolgozott, a műszerfalnak),
+  - a halmozott szabály figyelmeztetésére tartalék hűtés vezérlése (.../parancs).
 
 Az MQTT-től független logika a Feldolgozo osztályban van (így MQTT nélkül is
 tesztelhető); az MQTT-hez kötést a MqttFeldolgozo végzi.
@@ -27,10 +31,12 @@ import time
 from pathlib import Path
 
 from . import beallitasok, uzenet
+from .hoterheles import FIGYELMEZTETES, MEGSZAKADT, RENDBEN, TartalekVezerlo, szabalyok_cfg_bol
 from .mqtt_kliens import csatlakozik, uj_kliens
 
 NAPLO_MEZOK = ["fogadas_ido", "szallitmany", "sorszam", "szim_ido_s", "homerseklet",
-               "kesleltetes_ms", "kimaradt", "eredmeny", "hiba"]
+               "kesleltetes_ms", "kimaradt", "eredmeny", "hiba",
+               "H_C_perc", "kuszob_allapot", "halmozott_allapot", "parancs"]
 
 
 class SzallitmanyAllapot:
@@ -40,12 +46,21 @@ class SzallitmanyAllapot:
         self.utolso_hom: float | None = None
         self.nincs_adat = False
         self.online: bool | None = None
+        self.kuszob = self.halmozott = self.vezerlo = None
+        self.elso: dict[str, float] = {}  # (szabály:állapot) -> első előfordulás szim. ideje
 
 
 class Feldolgozo:
-    def __init__(self, csend_idotullepes_s: float, naplo_fajl: Path | None = None, kiir=print):
+    def __init__(self, csend_idotullepes_s: float, naplo_fajl: Path | None = None, kiir=print,
+                 riasztas_cfg: dict | None = None, beavatkozas_cfg: dict | None = None,
+                 kimenet=None):
+        """riasztas_cfg nélkül csak az adatutat figyeli (2. rész).
+        kimenet(fajta, szallitmany, adat): az üzenetek kiküldése (MQTT-n a MqttFeldolgozo köti be)."""
         self.csend_s = csend_idotullepes_s
         self.kiir = kiir
+        self.riasztas_cfg = riasztas_cfg
+        self.beavatkozas_cfg = beavatkozas_cfg if beavatkozas_cfg and beavatkozas_cfg.get("engedelyezve") else None
+        self.kimenet = kimenet or (lambda *_: None)
         self.sz: dict[str, SzallitmanyAllapot] = {}
         self.fogadott = self.ervenytelen = self.duplikalt = self.kimaradt = 0
         self.kesleltetesek_ms: list[float] = []
@@ -82,7 +97,7 @@ class Feldolgozo:
                 return sor
 
             szid = m["szallitmany"]
-            a = self.sz.setdefault(szid, SzallitmanyAllapot())
+            a = self._allapot(szid)
             kesl_ms = (most - m["kuldes_ido"]) * 1000.0
             sor = {"fogadas_ido": round(most, 6), "szallitmany": szid, "sorszam": m["sorszam"],
                    "szim_ido_s": m["szim_ido_s"], "homerseklet": m["homerseklet"],
@@ -109,15 +124,62 @@ class Feldolgozo:
             a.utolso_hom = m["homerseklet"]
             self.fogadott += 1
             self.kesleltetesek_ms.append(kesl_ms)
+            kiegeszites = self._dont(a, m, most, sor) if self.riasztas_cfg else ""
             self._naploz(sor)
             self.kiir(f"{szid} #{m['sorszam']:<5} {m['homerseklet']:5.1f} °C  "
-                      f"[{m['szim_ido_s'] / 60:6.1f} perc]  késleltetés {kesl_ms:6.1f} ms")
+                      f"[{m['szim_ido_s'] / 60:6.1f} perc]  késleltetés {kesl_ms:6.1f} ms{kiegeszites}")
             return sor
+
+    def _allapot(self, szid: str) -> SzallitmanyAllapot:
+        a = self.sz.get(szid)
+        if a is None:
+            a = self.sz[szid] = SzallitmanyAllapot()
+            if self.riasztas_cfg:
+                a.kuszob, a.halmozott = szabalyok_cfg_bol(self.riasztas_cfg)
+            if self.beavatkozas_cfg:
+                a.vezerlo = TartalekVezerlo(self.beavatkozas_cfg["be_C"], self.beavatkozas_cfg["ki_C"])
+        return a
+
+    def _dont(self, a: SzallitmanyAllapot, m: dict, most: float, sor: dict) -> str:
+        """A riasztási szabályok és a beavatkozás egy mérésre. A sort kiegészíti."""
+        szid, t, T = m["szallitmany"], m["szim_ido_s"], m["homerseklet"]
+        d_k = a.kuszob.frissit(t, T)
+        d_h = a.halmozott.frissit(t, T)
+        for d in (d_k, d_h):
+            if d.valtozott:
+                if d.allapot != RENDBEN:
+                    a.elso.setdefault(f"{d.szabaly}:{d.allapot}", t)
+                self.kimenet("riasztas", szid, {
+                    "v": 1, "szallitmany": szid, "szabaly": d.szabaly, "allapot": d.allapot,
+                    "H_C_perc": round(d_h.H_C_perc, 3), "hatar_C_perc": a.halmozott.hatar,
+                    "homerseklet": T, "szim_ido_s": t, "kuldes_ido": most})
+                if d.szabaly == "halmozott" or d.allapot == MEGSZAKADT:
+                    jel = {MEGSZAKADT: "RIASZTÁS", FIGYELMEZTETES: "FIGYELMEZTETÉS"}.get(d.allapot, "rendben")
+                    self._esemeny(most, szid, f"[{d.szabaly}] {jel}: {d.allapot} "
+                                              f"(H = {d_h.H_C_perc:.2f} °C·perc, T = {T} °C, {t / 60:.1f}. perc)")
+        parancs = None
+        if a.vezerlo is not None:
+            parancs = a.vezerlo.frissit(d_h.allapot, T)
+            if parancs is not None:
+                self.kimenet("parancs", szid, {"v": 1, "parancs": "tartalek_hutes", "be": parancs,
+                                               "szim_ido_s": t, "kuldes_ido": most})
+                self._esemeny(most, szid, f"BEAVATKOZÁS: tartalék hűtés {'BE' if parancs else 'KI'}")
+        self.kimenet("feldolgozott", szid, {
+            "v": 1, "szallitmany": szid, "sorszam": m["sorszam"], "szim_ido_s": t, "homerseklet": T,
+            "H_C_perc": round(d_h.H_C_perc, 3), "hatar_C_perc": a.halmozott.hatar,
+            "figyelmeztetes_C_perc": a.halmozott.figy,
+            "kuszob_allapot": d_k.allapot, "halmozott_allapot": d_h.allapot,
+            "kuszob_riasztasok": a.kuszob.riasztasok,
+            "tartalek_hutes": bool(a.vezerlo and a.vezerlo.be), "kesleltetes_ms": sor["kesleltetes_ms"],
+            "kimaradt_osszes": self.kimaradt, "kuldes_ido": most})
+        sor.update(H_C_perc=round(d_h.H_C_perc, 4), kuszob_allapot=d_k.allapot,
+                   halmozott_allapot=d_h.allapot, parancs="" if parancs is None else ("be" if parancs else "ki"))
+        return f"  H={d_h.H_C_perc:6.2f}  küszöb:{d_k.allapot:<10} halmozott:{d_h.allapot}"
 
     def allapot_uzenet(self, szallitmany: str, payload: bytes, most: float) -> None:
         """A publikáló online/offline jelzése (offline = Last Will vagy szabályos leállás)."""
         with self._zar:
-            a = self.sz.setdefault(szallitmany, SzallitmanyAllapot())
+            a = self._allapot(szallitmany)
             online = payload.decode("utf-8", "replace").strip() == "online"
             if a.online != online:
                 a.online = online
@@ -152,6 +214,14 @@ class Feldolgozo:
                 "max": round(k[-1], 3) if k else None,
             },
             "esemenyek": len(self.esemenyek),
+            "szallitmanyok": {
+                szid: {
+                    "kuszob_riasztasok": a.kuszob.riasztasok if a.kuszob else None,
+                    "halmozott_allapot": a.halmozott.allapot if a.halmozott else None,
+                    "H_C_perc": round(a.halmozott.h.H, 3) if a.halmozott else None,
+                    "elso_esemenyek_szim_s": a.elso,
+                } for szid, a in self.sz.items()
+            },
         }
 
     def lezar(self) -> None:
@@ -166,10 +236,18 @@ class MqttFeldolgozo:
     def __init__(self, kliens, cfg: dict, feldolgozo: Feldolgozo, ora=time.time):
         self.kliens, self.f, self.ora = kliens, feldolgozo, ora
         el = cfg["mqtt"]["topic_elotag"]
+        self.elotag = el
+        feldolgozo.kimenet = self._kuld
         self.feliratkozasok = [(f"{el}/+/homerseklet", cfg["mqtt"]["qos_meres"]),
                                (f"{el}/+/allapot", 1)]
         kliens.on_connect = self._csatlakozott
         kliens.on_message = self._uzenet
+
+    def _kuld(self, fajta: str, szallitmany: str, adat: dict) -> None:
+        # riasztás, parancs: QoS 1 (nem veszhet el); feldolgozott: QoS 0 (a következő úgyis jön)
+        qos = 0 if fajta == "feldolgozott" else 1
+        self.kliens.publish(uzenet.topic(self.elotag, szallitmany, fajta),
+                            json.dumps(adat, ensure_ascii=False), qos=qos, retain=(fajta == "feldolgozott"))
 
     def _csatlakozott(self, kliens, *_):
         # újracsatlakozáskor is lefut, így a feliratkozás nem vész el
@@ -191,11 +269,14 @@ def main(argv=None) -> None:
     ap.add_argument("--osszesites", default="results/futas/feldolgozo_osszesites.json")
     ap.add_argument("--csend-s", type=float, default=None,
                     help="ennyi másodperc adatcsend után 'nincs adat' (alap: a konfigurációból)")
+    ap.add_argument("--beavatkozas-nelkul", action="store_true",
+                    help="tartalék hűtés vezérlése nélkül (összehasonlításhoz)")
     a = ap.parse_args(argv)
 
     cfg = beallitasok.betolt()
     csend = a.csend_s if a.csend_s is not None else cfg["riasztas"]["csend_idotullepes_s"]
-    f = Feldolgozo(csend, Path(a.naplo))
+    f = Feldolgozo(csend, Path(a.naplo), riasztas_cfg=cfg["riasztas"],
+                   beavatkozas_cfg=None if a.beavatkozas_nelkul else cfg["beavatkozas"])
     kliens = uj_kliens("feldolgozo")
     MqttFeldolgozo(kliens, cfg, f)
     csatlakozik(kliens, cfg["mqtt"]["broker_cim"], cfg["mqtt"]["broker_port"])
