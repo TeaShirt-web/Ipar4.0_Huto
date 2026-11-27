@@ -36,7 +36,7 @@ pytestmark = pytest.mark.skipif(not broker_fut(), reason=f"nem fut MQTT broker: 
 
 def test_teljes_lanc_valodi_brokerrel():
     szallitmany = f"teszt{int(time.time())}"  # egyedi név, hogy régi megőrzött üzenet ne zavarjon
-    f = Feldolgozo(30.0, kiir=lambda *_: None)
+    f = Feldolgozo(30.0, kiir=lambda *_: None, riasztas_cfg=CFG["riasztas"], beavatkozas_cfg=CFG["beavatkozas"])
     fk = uj_kliens(f"feldolgozo-{szallitmany}")
     kapcsolat = threading.Event()
     MqttFeldolgozo(fk, CFG, f)

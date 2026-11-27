@@ -21,7 +21,7 @@ riasztást takarít meg a halmozott hőterhelésen alapuló szabály, és mennyi
 |---|---|---|
 | 1 | Konfiguráció, hűtőkamra-modell, szenzormodell, forgatókönyvek, tesztek | ✅ kész |
 | 2 | Publikáló → Mosquitto → feliratkozó (működő adatút) | ✅ kész |
-| 3 | Halmozott hőterhelés, riasztási szabályok, beavatkozás | ⏳ |
+| 3 | Halmozott hőterhelés, riasztási szabályok, beavatkozás | ✅ kész |
 | 4 | Műszerfal | ⏳ |
 | 5 | Kísérletek, mérések, grafikonok | ⏳ |
 | 6 | SysML- és architektúraábrák | ⏳ |
@@ -40,7 +40,8 @@ src/hutolanc/
   uzenet.py               az MQTT-üzenet formátuma és ellenőrzése, topicnevek
   mqtt_kliens.py          vékony réteg a paho-mqtt köré (1.x és 2.x is)
   publikalo.py            a szimulált mérések küldése MQTT-n, Last Will
-  feldolgozo.py           feliratkozó: ellenőrzés, hézag, duplikátum, késleltetés, csend, CSV-napló
+  feldolgozo.py           feliratkozó: ellenőrzés, hézag, duplikátum, késleltetés, csend, döntés, CSV-napló
+  hoterheles.py           halmozott hőterhelés, a két riasztási szabály, tartalékhűtés-vezérlő
 config/mosquitto.conf     broker-beállítás (1883: programok, 9001: WebSocket a műszerfalnak)
 scripts/inditas.bat       broker + feldolgozó + publikáló indítása három ablakban (Windows)
 tests/                    pytest tesztek (al_broker.py: memóriában futó ál-broker a tesztekhez)
@@ -89,8 +90,9 @@ szimulált kamra → szenzor → publikáló ──MQTT──> Mosquitto ──M
 |---|---|---|---|
 | `hutolanc/<szallitmany>/homerseklet` | mérés (JSON) | 1 | nem |
 | `hutolanc/<szallitmany>/allapot` | `online` / `offline` (Last Will) | 1 | igen |
-| `hutolanc/<szallitmany>/riasztas` | riasztás (3. rész) | 1 | – |
-| `hutolanc/<szallitmany>/parancs` | beavatkozás (3. rész) | 1 | – |
+| `hutolanc/<szallitmany>/riasztas` | riasztás: szabály, új állapot, H, hőmérséklet | 1 | nem |
+| `hutolanc/<szallitmany>/parancs` | beavatkozás: `{"parancs": "tartalek_hutes", "be": true}` | 1 | nem |
+| `hutolanc/<szallitmany>/feldolgozott` | minden mérés után: H, a két szabály állapota, tartalék hűtés, késleltetés (a műszerfalnak) | 0 | igen |
 
 **Egy mérési üzenet:**
 ```json
@@ -133,6 +135,44 @@ késleltetés min/medián/p95/p99/max), és a `results/futas/` mappába menti a 
   (Last Will), majd 30 s után `NINCS ADAT` eseményt jelez;
 - `--kieses 0.1`-gyel a feldolgozó jelzi a kimaradt sorszámokat.
 
+## Döntés és beavatkozás (3. rész)
+
+**Halmozott hőterhelés** (°C·perc), minden mérésnél:
+```
+H ← H + max(0, T − 8 °C) · Δt          Δt: az előző mérés óta eltelt idő percben, az időbélyegekből
+```
+Kimaradt üzenet után Δt nagyobb, így a kiesett idő sem vész el. H szállítmányonként
+csak nő: ami az árut egyszer érte, az nem „gyógyul meg”.
+
+**Két riasztási szabály ugyanazon a mérési soron:**
+
+| Szabály | Állapotok | Jellemző |
+|---|---|---|
+| Küszöb (alapeset) | `MEGSZAKADT`, amíg T > 8 °C | gyors, de minden ajtónyitásnál, és a zaj miatt 8 °C körül többször is riaszt |
+| Halmozott (javasolt) | `FIGYELMEZTETES` H ≥ 7,5; `MEGSZAKADT` H ≥ 15 °C·perc | kevesebb téves riasztás, később szól |
+
+**Beavatkozás:** a halmozott szabály figyelmeztetése élesíti a tartalék hűtést, amely
+utána 6 °C felett bekapcsol, 3,5 °C alatt kikapcsol (kétállású szabályozás; folyamatos
+bekapcsolás az árut 2 °C alá vinné). A parancs MQTT-n megy a publikálóhoz, amely a szimulált
+kamrában kapcsolja a hűtést, így zárul a hurok:
+mérés → MQTT → döntés → MQTT → beavatkozás → a folyamat megváltozik → új mérés.
+
+**Mihez viszonyítunk („valódi” megszakadás):** ugyanaz a képlet a szimulátor zajmentes,
+másodpercenkénti valódi hőmérsékletén. A publikáló ezt a futás végén a
+`results/futas/<szallitmany>_valodi.csv` fájlba írja; MQTT-n nem megy ki, a feldolgozó
+csak azt látja, amit egy valódi rendszer is látna.
+
+**Első eredmények (alapbeállításokkal):**
+
+| Forgatókönyv | Küszöbszabály | Halmozott szabály | Valódi lánc |
+|---|---|---|---|
+| Ajtónyitás (2 perc) | riaszt (téves) | csak figyelmeztet | nem szakadt meg |
+| Kompresszorhiba | riaszt, a zaj miatt többször | riaszt, 55–65 s-mal a valódi megszakadás után | megszakadt |
+| Kompresszorhiba + beavatkozás | riaszt | csak figyelmeztet | nem szakadt meg (H = 14,3 < 15, kis tartalékkal) |
+
+A feldolgozót `--beavatkozas-nelkul` kapcsolóval indítva a tartalék hűtés nem kapcsol be
+(összehasonlításhoz).
+
 ## Az adat eredete (1. rész)
 
 | Jel | Mértékegység | Mintavétel | Forrás | Bizonytalanság |
@@ -174,3 +214,20 @@ hőmérsékletű tömeg; a kinti hőmérséklet állandó (20 °C); a hűtőtelj
 | Last Will | kapcsolatvesztéskor OFFLINE esemény; később csatlakozó a megőrzött állapotot kapja |
 | Csend | 30 s adat nélkül → „nincs adat”; új adat → helyreáll |
 | Valódi broker (`test_vegpont.py`) | 360 mérés, 0 kimaradt, medián késleltetés < 100 ms |
+
+## A 3. rész tesztjei
+
+| Teszt | Elvárt viselkedés |
+|---|---|
+| Képlet | 10 percig 2 °C túllépés = 20 °C·perc; küszöb alatt 0 |
+| Hézag | 2 perc kimaradás után is a teljes 2 perc számít |
+| Régi / ismételt időbélyeg | nem számít bele |
+| Tolerancia | a küszöb + tolerancia alatti túllépés nem számít |
+| Küszöbszabály | minden átlépésnél új riasztás |
+| Halmozott szabály | 1 °C túllépésnél 7,5 percnél figyelmeztet, 15 percnél riaszt, visszahűlés után is riasztásban marad |
+| Tartalékvezérlő | élesítés, hiszterézis, kikapcsolás; rossz paraméterre hiba |
+| Normál szállítmány | egyik szabály sem riaszt |
+| Ajtónyitás | a küszöbszabály riaszt, a halmozott nem, és a valódi lánc sem szakadt meg |
+| Kompresszorhiba, 10 különböző zajjal | a halmozott riasztás 0–120 s-mal a valódi megszakadás után jön |
+| Beavatkozás | nélküle a lánc megszakad, vele nem |
+| Teljes MQTT-lánc | riasztás és feldolgozott állapot kimegy; a parancs eljut a publikálóig, és a kamrában bekapcsol a tartalék hűtés |
