@@ -30,12 +30,20 @@
   },
 
   "riasztas": {
-    "_leiras": "A 3. részben használjuk. also/felso_hatar_C: a megengedett tartomány; hatar_C_perc: a halmozott hőterhelés riasztási határa.",
+    "_leiras": "also/felso_hatar_C: a megengedett tartomány; hatar_C_perc: a halmozott hőterhelés riasztási határa; figyelmeztetes_arany: a határ ekkora részénél figyelmeztet; tolerancia_C: a küszöb fölötti ennyi túllépést nem számolja (a zaj torzításának csökkentésére); csend_idotullepes_s: ennyi adatcsend után 'nincs adat'.",
     "also_hatar_C": 2.0,
     "felso_hatar_C": 8.0,
     "hatar_C_perc": 15.0,
     "figyelmeztetes_arany": 0.5,
+    "tolerancia_C": 0.0,
     "csend_idotullepes_s": 30.0
+  },
+
+  "beavatkozas": {
+    "_leiras": "Tartalék hűtés: a halmozott szabály figyelmeztetése élesíti, utána be_C felett bekapcsol, ki_C alatt kikapcsol.",
+    "engedelyezve": true,
+    "be_C": 6.0,
+    "ki_C": 3.5
   },
 
   "mqtt": {
