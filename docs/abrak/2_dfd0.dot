@@ -1,0 +1,28 @@
+// Nulladrendű adatfolyam-ábra (kontextusdiagram): a rendszer egyetlen folyamat,
+// körülötte a külső entitások és az adattár; a nyilakon az adatfolyamok.
+// Renderelés: dot -Tpng -Gdpi=150 2_dfd0.dot -o 2_dfd0.png
+digraph dfd0 {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.3, nodesep=0.6, ranksep=1.1,
+         label="Nulladrendű adatfolyam-ábra (kontextus)", labelloc=t, fontsize=16];
+  node  [fontname="Helvetica", fontsize=11];
+  edge  [fontname="Helvetica", fontsize=9, color="#475467"];
+
+  rendszer [label="0\nHűtőlánc-felügyelő\nrendszer", shape=circle, style=filled, fillcolor="#efedfe",
+            color="#534ab7", width=1.9, fixedsize=true, fontsize=13];
+
+  szenzor  [label="Hőmérséklet-szenzor\n(a hűtőkamrában)", shape=box, style=filled, fillcolor="#fae0d4", color="#d85a30"];
+  aktuator [label="Tartalék hűtés\n(aktuátor)", shape=box, style=filled, fillcolor="#fae0d4", color="#d85a30"];
+  diszp    [label="Diszpécser / sofőr", shape=box, style=filled, fillcolor="#d4efe4", color="#0f6e56"];
+  uzem     [label="Üzemeltető\n(beállítások)", shape=box, style=filled, fillcolor="#e1e6ee", color="#667085"];
+  tar      [label="D1  Mérési napló és összesítés (CSV, JSON)", shape=record, style=filled, fillcolor="#f4f3fe", color="#534ab7"];
+
+  szenzor  -> rendszer [label="mérés: szállítmány, sorszám,\nidőbélyeg, T [°C], pontosság"];
+  szenzor  -> rendszer [label="online / offline (Last Will)", style=dashed];
+  rendszer -> aktuator [label="parancs: tartalék hűtés be / ki"];
+  rendszer -> diszp    [label="állapot (RENDBEN / FIGYELMEZTETÉS /\nLÁNC MEGSZAKADT / NINCS ADAT),\nH [°C·perc], riasztás, eseménynapló"];
+  uzem     -> rendszer [label="határok, figyelmeztetési szint,\ncsend-időtúllépés (beallitasok.json)"];
+  rendszer -> tar      [label="minden mérés + döntés,\nkésleltetés, kimaradt üzenetek"];
+
+  {rank=same; szenzor; uzem}
+  {rank=same; aktuator; diszp; tar}
+}

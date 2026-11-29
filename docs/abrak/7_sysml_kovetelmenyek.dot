@@ -1,0 +1,36 @@
+// SysML követelménydiagram (req): követelmények, az őket teljesítő blokkok és az igazoló tesztek.
+// Renderelés: dot -Tpng -Gdpi=150 7_sysml_kovetelmenyek.dot -o 7_sysml_kovetelmenyek.png
+digraph req {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.3, nodesep=0.25, ranksep=1.0,
+         label="SysML req – követelmények, teljesítés (satisfy) és igazolás (verify)", labelloc=t, fontsize=16];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, style=dashed, arrowhead=open, color="#475467"];
+  B1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="5" BGCOLOR="#efedfe" COLOR="#534ab7"><TR><TD>«block»</TD></TR><TR><TD><B>hoterheles.HalmozottSzabaly</B></TD></TR></TABLE>>];
+  B2 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="5" BGCOLOR="#efedfe" COLOR="#534ab7"><TR><TD>«block»</TD></TR><TR><TD><B>feldolgozo.Feldolgozo</B></TD></TR></TABLE>>];
+  B3 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="5" BGCOLOR="#efedfe" COLOR="#534ab7"><TR><TD>«block»</TD></TR><TR><TD><B>hoterheles.TartalekVezerlo</B></TD></TR></TABLE>>];
+  B4 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="5" BGCOLOR="#efedfe" COLOR="#534ab7"><TR><TD>«block»</TD></TR><TR><TD><B>uzenet.meres_uzenet / meres_beolvas</B></TD></TR></TABLE>>];
+  K1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#fde8e7" COLOR="#475467"><TR><TD>«requirement»</TD></TR><TR><TD><B>K1 – Időzítés</B></TD></TR><TR><TD ALIGN="LEFT">Valódi láncmegszakadásnál a riasztás<br/>legfeljebb 120 s-mal később érkezik</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">kockázat: high · igazolás: test</FONT></TD></TR></TABLE>>];
+  K2 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#fff3d6" COLOR="#475467"><TR><TD>«requirement»</TD></TR><TR><TD><B>K2 – Téves riasztás</B></TD></TR><TR><TD ALIGN="LEFT">Ajtónyitásnál ne legyen téves riasztás<br/>(cél: &lt; 0,05 / szállítmány)</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">kockázat: medium · igazolás: test</FONT></TD></TR></TABLE>>];
+  K3 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#fff3d6" COLOR="#475467"><TR><TD>«requirement»</TD></TR><TR><TD><B>K3 – Adatcsend</B></TD></TR><TR><TD ALIGN="LEFT">30 s csend vagy a publikáló kiesése<br/>külön állapotként jelenjen meg</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">kockázat: medium · igazolás: test</FONT></TD></TR></TABLE>>];
+  K4 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#fff3d6" COLOR="#475467"><TR><TD>«requirement»</TD></TR><TR><TD><B>K4 – Üzenetvesztés</B></TD></TR><TR><TD ALIGN="LEFT">Vesztés és duplikátum észlelése,<br/>a kiesett idő ne vesszen el</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">kockázat: medium · igazolás: test</FONT></TD></TR></TABLE>>];
+  K5 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#fde8e7" COLOR="#475467"><TR><TD>«requirement»</TD></TR><TR><TD><B>K5 – Beavatkozás</B></TD></TR><TR><TD ALIGN="LEFT">Figyelmeztetésnél tartalék hűtéssel<br/>avatkozzon be</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">kockázat: high · igazolás: test</FONT></TD></TR></TABLE>>];
+  K6 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#e5f5ec" COLOR="#475467"><TR><TD>«requirement»</TD></TR><TR><TD><B>K6 – Az adat jelentése</B></TD></TR><TR><TD ALIGN="LEFT">Minden mérés hordozza: mértékegység,<br/>időbélyeg, sorszám, pontosság</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">kockázat: low · igazolás: inspection</FONT></TD></TR></TABLE>>];
+  T1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#e6f4ee" COLOR="#0f6e56"><TR><TD>«testCase» T1</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">test_hoterheles: kompresszorhiba_riasztas_2_percen_belul<br/>kísérlet: 1_erzekenyseg (97% ≤ 120 s)</FONT></TD></TR></TABLE>>];
+  T2 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#e6f4ee" COLOR="#0f6e56"><TR><TD>«testCase» T2</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">test_hoterheles: ajtonyitas_kuszob_tevesen_riaszt_halmozott_nem<br/>kísérlet: 2_osszehasonlitas (0 téves / szállítmány)</FONT></TD></TR></TABLE>>];
+  T3 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#e6f4ee" COLOR="#0f6e56"><TR><TD>«testCase» T3</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">test_feldolgozo: csend_es_helyreallas<br/>test_adatut: last_will_kapcsolatvesztesnel; test_muszerfal</FONT></TD></TR></TABLE>>];
+  T4 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#e6f4ee" COLOR="#0f6e56"><TR><TD>«testCase» T4</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">test_adatut: halozati_vesztes_es_duplikalas<br/>test_hoterheles: hezag_utan; kísérlet: 4_robusztussag</FONT></TD></TR></TABLE>>];
+  T5 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#e6f4ee" COLOR="#0f6e56"><TR><TD>«testCase» T5</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">test_adatut: beavatkozas_zart_hurok_mqtt_lancon<br/>kísérlet: 3_beavatkozas (65% megmentve)</FONT></TD></TR></TABLE>>];
+  T6 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="4" BGCOLOR="#e6f4ee" COLOR="#0f6e56"><TR><TD>«testCase» T6</TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">test_uzenet (formátum és ellenőrzés)</FONT></TD></TR></TABLE>>];
+  B1 -> K1 [label="«satisfy»"];
+  B1 -> K2 [label="«satisfy»"];
+  B2 -> K3 [label="«satisfy»"];
+  B2 -> K4 [label="«satisfy»"];
+  B3 -> K5 [label="«satisfy»"];
+  B4 -> K6 [label="«satisfy»"];
+  T1 -> K1 [label="«verify»"];
+  T2 -> K2 [label="«verify»"];
+  T3 -> K3 [label="«verify»"];
+  T4 -> K4 [label="«verify»"];
+  T5 -> K5 [label="«verify»"];
+  T6 -> K6 [label="«verify»"];
+}

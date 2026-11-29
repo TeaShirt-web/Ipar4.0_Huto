@@ -1,0 +1,45 @@
+// SysML állapotgép (stm): egy szállítmány felügyelete a feldolgozóban + a tartalékhűtés-vezérlő.
+// Renderelés: dot -Tpng -Gdpi=150 5_sysml_allapotgep.dot -o 5_sysml_allapotgep.png
+digraph stm {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.3, nodesep=0.55, ranksep=0.8,
+         label="SysML stm – egy szállítmány felügyelete (feldolgozó)", labelloc=t, fontsize=16];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#475467"];
+  edge  [fontname="Helvetica", fontsize=9, color="#475467"];
+
+  subgraph cluster_felugyelet {
+    label="Riasztási állapot (halmozott szabály, mért jel)"; labeljust=l; style=rounded; color="#534ab7"; fontcolor="#3c3489";
+    start [shape=circle, label="", width=0.18, style=filled, fillcolor="#1d2330"];
+    subgraph cluster_adat {
+      label="ADAT ÉRKEZIK"; labeljust=l; style="rounded,dashed"; color="#667085"; fontcolor="#475467";
+      rendben [label="RENDBEN", fillcolor="#e5f5ec", color="#1a7f4b"];
+      figy    [label="FIGYELMEZTETÉS", fillcolor="#fff3d6", color="#9a6200"];
+      megsz   [label="LÁNC MEGSZAKADT", fillcolor="#fde8e7", color="#b42318"];
+    }
+    nincs   [label="NINCS ADAT", fillcolor="#eceef2"];
+    offline [label="OFFLINE", fillcolor="#eceef2"];
+    megj    [shape=note, label="H csak nő: visszahűlés után\nis MEGSZAKADT marad\n(az áru nem „gyógyul meg”)", fillcolor="#fff8c4", color="#b8a200", fontsize=9];
+
+    start -> rendben  [label="első érvényes mérés"];
+    rendben -> figy   [label="H ≥ 0,3 · 12 = 3,6 °C·perc\n/ riasztás, tartalék élesítése"];
+    figy -> megsz     [label="H ≥ 12 °C·perc\n/ riasztás (QoS 1)"];
+    megsz -> megj     [style=dashed, arrowhead=none];
+    figy -> nincs     [label="30 s csend", ltail=cluster_adat];
+    nincs -> rendben  [label="új mérés\n(az előző állapotba)", style=dashed];
+    rendben -> offline [label="„offline” (Last Will)", ltail=cluster_adat];
+    offline -> rendben [label="„online”", style=dashed];
+  }
+
+  subgraph cluster_vezerlo {
+    label="Tartalékhűtés-vezérlő"; labeljust=l; style=rounded; color="#d85a30"; fontcolor="#712b13";
+    vstart [shape=circle, label="", width=0.18, style=filled, fillcolor="#1d2330"];
+    kine   [label="KI\n(nincs élesítve)", fillcolor="#ffffff"];
+    kie    [label="KI\n(élesítve)", fillcolor="#fae0d4", color="#d85a30"];
+    be     [label="BE", fillcolor="#d85a30", fontcolor="white", color="#993c1d"];
+    vstart -> kine;
+    kine -> be   [label="FIGYELMEZTETÉS és T ≥ 6 °C\n/ parancs: be"];
+    kine -> kie  [label="FIGYELMEZTETÉS és T < 6 °C"];
+    kie -> be    [label="T ≥ 6 °C / parancs: be"];
+    be -> kie    [label="T ≤ 3,5 °C / parancs: ki"];
+  }
+  graph [compound=true];
+}

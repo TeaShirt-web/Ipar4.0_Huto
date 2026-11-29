@@ -1,0 +1,51 @@
+---
+title: "SysML szekvenciadiagram (sd) – egy mérés útja a riasztásig és a beavatkozásig"
+---
+sequenceDiagram
+  autonumber
+  participant K as Hűtőkamra<br/>(fizikai)
+  participant S as Szenzor
+  participant P as Publikáló
+  participant B as Mosquitto
+  participant F as Feldolgozó
+  participant M as Műszerfal
+  actor D as Diszpécser
+
+  P->>B: CONNECT (Last Will: …/allapot = offline)
+  P->>B: PUBLISH …/allapot = online (retained)
+  F->>B: SUBSCRIBE hutolanc/+/homerseklet, hutolanc/+/allapot
+  M->>B: SUBSCRIBE hutolanc/#35; (WebSocket)
+
+  loop 10 s-onként
+    K->>S: valódi T [°C]
+    S->>P: mért T (zaj, késés, 0,1 °C)
+    P->>B: PUBLISH …/homerseklet {sorszám, időbélyeg, T, °C} (QoS 1)
+    B->>F: Meres
+    F->>F: ellenőrzés, sorszámhézag, késleltetés
+    F->>F: H ← H + max(0, T − 8) · Δt, szabályok
+    F->>B: PUBLISH …/feldolgozott {T, H, állapotok} (retained)
+    B->>M: Feldolgozott
+  end
+
+  Note over F: H ≥ 3,6 °C·perc → FIGYELMEZTETES
+  F->>B: PUBLISH …/riasztas {halmozott, FIGYELMEZTETES} (QoS 1)
+  F->>B: PUBLISH …/parancs {tartalek_hutes, be: true} (QoS 1)
+  B->>P: Parancs
+  P->>K: tartalék hűtés BE
+  B->>M: Riasztas, Parancs
+  M->>D: FIGYELMEZTETÉS, tartalék hűtés BE
+
+  alt a hűtés elég
+    K->>S: T csökken
+    Note over F: T ≤ 3,5 °C → parancs: ki
+  else H ≥ 12 °C·perc
+    F->>B: PUBLISH …/riasztas {halmozott, MEGSZAKADT}
+    B->>M: Riasztas
+    M->>D: LÁNC MEGSZAKADT – ellenőrzés szükséges
+  end
+
+  opt a publikáló kapcsolata megszakad
+    B-->>F: …/allapot = offline (Last Will)
+    B-->>M: …/allapot = offline
+    Note over F,M: 30 s csend után: NINCS ADAT
+  end

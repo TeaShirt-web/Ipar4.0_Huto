@@ -1,0 +1,85 @@
+---
+title: "SysML blokkdefiníciós diagram (bdd) – Hűtőlánc-felügyelő rendszer"
+---
+classDiagram
+  direction TB
+  class HutolancFelugyelo {
+    <<block>>
+    valodi_hatar : 15 °C·perc
+    hatar : 12 °C·perc
+    figyelmeztetes : 30 %
+  }
+  class Szallitmany {
+    <<block>>
+    azonosito : string
+    hossz : s
+  }
+  class Hutokamra {
+    <<block · fizikai>>
+    T : °C
+    kinti_T : 20 °C
+    szivargas_k : 0,02 1/perc
+    kompresszor_hutes : 0,8 °C/perc
+    termosztat : 3–6 °C
+  }
+  class HomersekletSzenzor {
+    <<block · jelátalakító>>
+    pontossag : ±0,5 °C
+    idoallando : 60 s
+    felbontas : 0,1 °C
+    mintavetel : 10 s
+  }
+  class TartalekHutes {
+    <<block · aktuátor>>
+    hutes : 0,6 °C/perc
+    be : bool
+  }
+  class Publikalo {
+    <<block · logikai>>
+    sorszam : int
+    lastWill : offline
+  }
+  class MqttBroker {
+    <<block · logikai>>
+    port_mqtt : 1883
+    port_ws : 9001
+  }
+  class Feldolgozo {
+    <<block · logikai>>
+    csend : 30 s
+    kesleltetes : ms
+  }
+  class KuszobSzabaly {
+    <<block>>
+    kuszob : 8 °C
+  }
+  class HalmozottSzabaly {
+    <<block>>
+    H : °C·perc
+    allapot : RENDBEN|FIGYELMEZTETES|MEGSZAKADT
+  }
+  class TartalekVezerlo {
+    <<block>>
+    be_C : 6 °C
+    ki_C : 3,5 °C
+  }
+  class Muszerfal {
+    <<block · logikai>>
+    broker : ws://…:9001
+  }
+  class Diszpecser {
+    <<actor · emberi>>
+  }
+
+  HutolancFelugyelo *-- "1..*" Szallitmany
+  HutolancFelugyelo *-- "1" MqttBroker
+  HutolancFelugyelo *-- "1" Feldolgozo
+  HutolancFelugyelo *-- "0..*" Muszerfal
+  Szallitmany *-- "1" Hutokamra
+  Szallitmany *-- "1" HomersekletSzenzor
+  Szallitmany *-- "1" TartalekHutes
+  Szallitmany *-- "1" Publikalo
+  Feldolgozo *-- "1" KuszobSzabaly
+  Feldolgozo *-- "1" HalmozottSzabaly
+  Feldolgozo *-- "0..1" TartalekVezerlo
+  Muszerfal ..> Diszpecser : tájékoztatja

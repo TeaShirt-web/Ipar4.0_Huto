@@ -1,0 +1,53 @@
+// Áttekintő architektúraábra: szenzorok, adatok, beavatkozási és interakciós pontok, hálózati szolgáltatások.
+// Renderelés: dot -Tpng -Gdpi=150 1_architektura.dot -o 1_architektura.png
+digraph architektura {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, nodesep=0.6, ranksep=0.9, pad=0.3, newrank=true,
+         label="Hűtőlánc-felügyelet MQTT-alapon – architektúra", labelloc=t, fontsize=16];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#ffffff", color="#667085"];
+  edge  [fontname="Helvetica", fontsize=9, color="#475467"];
+
+  subgraph cluster_fizikai {
+    label="Szállítmány (szimulált, src/hutolanc)"; style="rounded,filled"; fillcolor="#fdf0e9"; color="#d85a30"; fontcolor="#712b13";
+    kamra   [label="Hűtőkamra + áru\n(fizikai folyamat, kamra.py)\nhőcsere, termosztát,\najtónyitás, kompresszorhiba", fillcolor="#fae0d4"];
+    szenzor [label="Hőmérséklet-szenzor\n(szenzor.py)\n±0,5 °C, τ = 60 s,\n0,1 °C, 10 s mintavétel", shape=component, fillcolor="#fae0d4"];
+    tartalek[label="Tartalék hűtés\n(AKTUÁTOR)\n0,6 °C/perc", shape=component, fillcolor="#fae0d4"];
+    pub     [label="Publikáló\n(publikalo.py)\nLast Will, parancsfogadás"];
+  }
+
+  subgraph cluster_halozat {
+    label="Hálózat (helyi gép vagy LAN)"; style="rounded,filled"; fillcolor="#eef2f7"; color="#667085";
+    broker [label="Mosquitto MQTT broker\n:1883 MQTT  ·  :9001 WebSocket", shape=cylinder, fillcolor="#e1e6ee"];
+  }
+
+  subgraph cluster_feldolgozas {
+    label="Feldolgozás (feldolgozo.py, hoterheles.py)"; labeljust=l; style="rounded,filled"; fillcolor="#efedfe"; color="#534ab7"; fontcolor="#3c3489";
+    feld   [label="Feldolgozó (feliratkozó)\nellenőrzés, sorszámhézag,\nduplikátum, késleltetés, csend"];
+    szab   [label="Döntés\nküszöbszabály (8 °C)\nhalmozott szabály (12 °C·perc)", fillcolor="#e3e0fb"];
+    vez    [label="Tartalékhűtés-vezérlő\nélesítés: figyelmeztetés (30%)\nbe: 6 °C · ki: 3,5 °C", fillcolor="#e3e0fb"];
+    naplo  [label="CSV-napló, összesítés\n(results/futas)", shape=folder, fillcolor="#f4f3fe"];
+  }
+
+  subgraph cluster_megjelenites {
+    label="Interakció"; style="rounded,filled"; fillcolor="#e6f4ee"; color="#0f6e56"; fontcolor="#085041";
+    musz  [label="Műszerfal\n(dashboard/index.html,\nböngésző, MQTT WebSocket)"];
+    ember [label="Diszpécser / sofőr\n(EMBERI komponens)", shape=oval, fillcolor="#d4efe4"];
+  }
+
+  {rank=same; kamra; szenzor; pub; tartalek}
+  {rank=same; feld; szab; vez; musz; ember}
+  kamra -> szenzor   [label="valódi T [°C]"];
+  szenzor -> pub     [label="mért T [°C], 10 s"];
+  pub -> broker      [label="…/homerseklet (QoS 1)\n…/allapot (Last Will)"];
+  broker -> feld     [label="mérések"];
+  feld -> szab;
+  szab -> vez        [label="halmozott állapot"];
+  feld -> naplo [constraint=false];
+  szab -> broker     [label="…/riasztas (QoS 1)\n…/feldolgozott (retained)", color="#534ab7", fontcolor="#534ab7"];
+  vez -> broker      [label="…/parancs (QoS 1)", color="#d85a30", fontcolor="#d85a30", style=bold];
+  broker -> pub      [label="parancs", color="#d85a30", fontcolor="#d85a30", style=bold];
+  pub -> tartalek    [label="be / ki", color="#d85a30", fontcolor="#d85a30", style=bold];
+  tartalek -> kamra  [label="hűtés", color="#d85a30", fontcolor="#d85a30", style=bold];
+  broker -> musz     [label="WebSocket :9001\nfeldolgozott, riasztás,\nparancs, állapot"];
+  musz -> ember      [label="állapot, riasztás"];
+  ember -> kamra     [label="ellenőriz, átrak,\nzárol", style=dashed];
+}

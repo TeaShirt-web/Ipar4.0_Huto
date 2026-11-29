@@ -1,0 +1,48 @@
+// SysML belső blokkdiagram (ibd) – a részek portjai és a közöttük áramló elemek (item flow).
+// Renderelés: dot -Tpng -Gdpi=150 4_sysml_ibd.dot -o 4_sysml_ibd.png
+digraph ibd {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.3, nodesep=0.5, ranksep=0.9,
+         label="SysML ibd [block] HutolancFelugyelo", labelloc=t, fontsize=16];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, arrowhead=vee];
+
+  subgraph cluster_szall {
+    label=": Szallitmany"; style="rounded"; color="#d85a30"; fontcolor="#712b13";
+    kamra [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#fae0d4" COLOR="#d85a30">
+      <TR><TD><B>: Hutokamra</B></TD></TR><TR><TD PORT="hin">▷ hűtés be</TD></TR><TR><TD PORT="hout">hő ▷</TD></TR></TABLE>>];
+    szenzor [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#fae0d4" COLOR="#d85a30">
+      <TR><TD><B>: HomersekletSzenzor</B></TD></TR><TR><TD PORT="in">▷ T</TD></TR><TR><TD PORT="out">T_mért ▷</TD></TR></TABLE>>];
+    pub [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#ffffff" COLOR="#475467">
+      <TR><TD><B>: Publikalo</B></TD></TR><TR><TD PORT="in">▷ T_mért</TD></TR><TR><TD PORT="mqtt">◇ mqtt</TD></TR><TR><TD PORT="cmd">be/ki ▷</TD></TR></TABLE>>];
+    tartalek [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#fae0d4" COLOR="#d85a30">
+      <TR><TD><B>: TartalekHutes</B></TD></TR><TR><TD PORT="in">▷ be/ki</TD></TR><TR><TD PORT="out">hűtés ▷</TD></TR></TABLE>>];
+  }
+  broker [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#e1e6ee" COLOR="#475467">
+      <TR><TD><B>: MqttBroker</B></TD></TR><TR><TD PORT="p1">◇ mqtt :1883</TD></TR><TR><TD PORT="p2">◇ ws :9001</TD></TR></TABLE>>];
+  subgraph cluster_feld {
+    label=": Feldolgozo"; style="rounded"; color="#534ab7"; fontcolor="#3c3489";
+    feld [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#ffffff" COLOR="#534ab7">
+      <TR><TD><B>ellenőrzés, hézag,<BR/>késleltetés, csend</B></TD></TR><TR><TD PORT="mqtt">◇ mqtt</TD></TR><TR><TD PORT="out">mérés ▷</TD></TR></TABLE>>];
+    szab [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#e3e0fb" COLOR="#534ab7">
+      <TR><TD><B>: KuszobSzabaly<BR/>: HalmozottSzabaly</B></TD></TR><TR><TD PORT="in">▷ mérés</TD></TR><TR><TD PORT="out">állapot ▷</TD></TR></TABLE>>];
+    vez [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#e3e0fb" COLOR="#534ab7">
+      <TR><TD><B>: TartalekVezerlo</B></TD></TR><TR><TD PORT="in">▷ állapot, T</TD></TR><TR><TD PORT="out">parancs ▷</TD></TR></TABLE>>];
+  }
+  musz [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#d4efe4" COLOR="#0f6e56">
+      <TR><TD><B>: Muszerfal</B></TD></TR><TR><TD PORT="ws">◇ ws</TD></TR><TR><TD PORT="out">kijelzés ▷</TD></TR></TABLE>>];
+  ember [label="«actor»\nDiszpecser", shape=box, style="rounded,filled", fillcolor="#d4efe4", color="#0f6e56"];
+
+  kamra:hout -> szenzor:in  [label="T [°C]"];
+  szenzor:out -> pub:in     [label="T_mért [°C], 10 s"];
+  pub:mqtt -> broker:p1     [label="«flow» Meres (JSON)\nhutolanc/<sz>/homerseklet"];
+  broker:p1 -> feld:mqtt    [label="Meres"];
+  feld:out -> szab:in       [label="T, t, sorszám"];
+  szab:out -> vez:in        [label="halmozott állapot"];
+  szab:out -> broker:p1     [label="«flow» Riasztas, Feldolgozott", color="#534ab7", fontcolor="#534ab7", constraint=false];
+  vez:out -> broker:p1      [label="«flow» Parancs", color="#d85a30", fontcolor="#d85a30", constraint=false];
+  broker:p1 -> pub:mqtt     [label="Parancs", color="#d85a30", fontcolor="#d85a30", constraint=false];
+  pub:cmd -> tartalek:in    [label="be / ki", color="#d85a30", fontcolor="#d85a30"];
+  tartalek:out -> kamra:hin [label="hűtés [°C/perc]", color="#d85a30", fontcolor="#d85a30", constraint=false];
+  broker:p2 -> musz:ws      [label="Feldolgozott, Riasztas,\nParancs, Allapot"];
+  musz:out -> ember         [label="állapot"];
+}
