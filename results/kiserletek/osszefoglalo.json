@@ -1,0 +1,591 @@
+{
+  "datum": "2026-11-29 16:00",
+  "futasido_s": 71.4,
+  "szallitmany_beallitas": {
+    "hossz_perc": 240,
+    "ajtonyitas_per_ora": 0.5,
+    "ajto_perc": [
+      0.5,
+      2.0
+    ],
+    "hiba_valoszinuseg": 0.3
+  },
+  "n_fo": 500,
+  "n_mellek": 166,
+  "ajanlott_mert_hatar": 12,
+  "osszehasonlitas": {
+    "Küszöbszabály (8 °C)": {
+      "szabaly": "kuszob",
+      "hatar_C_perc": 15.0,
+      "valodi_hatar_C_perc": 15.0,
+      "tolerancia_C": 0.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_riasztas_ossz": 1547,
+      "teves_riasztas_per_szallitmany": 3.094,
+      "teves_riasztasos_szallitmany_arany": 0.766,
+      "teves_arany_megszakadas_nelkul": 0.6687306501547987,
+      "eszlelesi_arany": 1.0,
+      "keses_s": {
+        "min": -623.0,
+        "median": -487.0,
+        "p95": -55.0,
+        "max": 52.0
+      },
+      "keses_legfeljebb_120s_arany": 1.0,
+      "okonkent": {
+        "hiba": {
+          "db": 147,
+          "eszlelt": 147,
+          "median_s": -512.0,
+          "max_s": -17.0,
+          "legfeljebb_120s_arany": 1.0
+        },
+        "ajto": {
+          "db": 30,
+          "eszlelt": 30,
+          "median_s": -140.0,
+          "max_s": 52.0,
+          "legfeljebb_120s_arany": 1.0
+        }
+      }
+    },
+    "Halmozott, határ 15": {
+      "szabaly": "halmozott",
+      "hatar_C_perc": 15.0,
+      "valodi_hatar_C_perc": 15.0,
+      "tolerancia_C": 0.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_riasztas_ossz": 0,
+      "teves_riasztas_per_szallitmany": 0.0,
+      "teves_riasztasos_szallitmany_arany": 0.0,
+      "teves_arany_megszakadas_nelkul": 0.0,
+      "eszlelesi_arany": 0.943502824858757,
+      "keses_s": {
+        "min": 36.0,
+        "median": 68.0,
+        "p95": 156.0,
+        "max": 599.0
+      },
+      "keses_legfeljebb_120s_arany": 0.8305084745762712,
+      "okonkent": {
+        "hiba": {
+          "db": 147,
+          "eszlelt": 147,
+          "median_s": 66.0,
+          "max_s": 164.0,
+          "legfeljebb_120s_arany": 0.9387755102040817
+        },
+        "ajto": {
+          "db": 30,
+          "eszlelt": 20,
+          "median_s": 132.5,
+          "max_s": 599.0,
+          "legfeljebb_120s_arany": 0.3
+        }
+      }
+    },
+    "Halmozott, mért határ 12": {
+      "szabaly": "halmozott",
+      "hatar_C_perc": 12,
+      "valodi_hatar_C_perc": 15.0,
+      "tolerancia_C": 0.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_riasztas_ossz": 0,
+      "teves_riasztas_per_szallitmany": 0.0,
+      "teves_riasztasos_szallitmany_arany": 0.0,
+      "teves_arany_megszakadas_nelkul": 0.0,
+      "eszlelesi_arany": 0.9830508474576272,
+      "keses_s": {
+        "min": -6637.0,
+        "median": -4.0,
+        "p95": 63.0,
+        "max": 140.0
+      },
+      "keses_legfeljebb_120s_arany": 0.9717514124293786,
+      "okonkent": {
+        "hiba": {
+          "db": 147,
+          "eszlelt": 147,
+          "median_s": -7.0,
+          "max_s": 72.0,
+          "legfeljebb_120s_arany": 1.0
+        },
+        "ajto": {
+          "db": 30,
+          "eszlelt": 27,
+          "median_s": 34.0,
+          "max_s": 140.0,
+          "legfeljebb_120s_arany": 0.8333333333333334
+        }
+      }
+    }
+  },
+  "erzekenyseg": [
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 5,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.166,
+      "teves_szallitmany_arany": 0.166,
+      "eszlelesi_arany": 1.0,
+      "keses_median_s": -248.0,
+      "keses_p95_s": -99.0,
+      "keses_max_s": -56.0,
+      "legfeljebb_120s_arany": 1.0,
+      "hiba_median_s": -247.0,
+      "hiba_max_s": -66.0,
+      "ajto_db": 30,
+      "ajto_max_s": -56.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 6,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.124,
+      "teves_szallitmany_arany": 0.124,
+      "eszlelesi_arany": 1.0,
+      "keses_median_s": -206.0,
+      "keses_p95_s": -71.0,
+      "keses_max_s": -44.0,
+      "legfeljebb_120s_arany": 1.0,
+      "hiba_median_s": -205.0,
+      "hiba_max_s": -49.0,
+      "ajto_db": 30,
+      "ajto_max_s": -44.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 7,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.096,
+      "teves_szallitmany_arany": 0.096,
+      "eszlelesi_arany": 1.0,
+      "keses_median_s": -167.0,
+      "keses_p95_s": -49.0,
+      "keses_max_s": -26.0,
+      "legfeljebb_120s_arany": 1.0,
+      "hiba_median_s": -167.0,
+      "hiba_max_s": -31.0,
+      "ajto_db": 30,
+      "ajto_max_s": -26.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 8,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.074,
+      "teves_szallitmany_arany": 0.074,
+      "eszlelesi_arany": 1.0,
+      "keses_median_s": -132.0,
+      "keses_p95_s": -34.0,
+      "keses_max_s": -11.0,
+      "legfeljebb_120s_arany": 1.0,
+      "hiba_median_s": -132.0,
+      "hiba_max_s": -11.0,
+      "ajto_db": 30,
+      "ajto_max_s": -14.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 9,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.048,
+      "teves_szallitmany_arany": 0.048,
+      "eszlelesi_arany": 1.0,
+      "keses_median_s": -96.0,
+      "keses_p95_s": -14.0,
+      "keses_max_s": 5.0,
+      "legfeljebb_120s_arany": 1.0,
+      "hiba_median_s": -98.0,
+      "hiba_max_s": 1.0,
+      "ajto_db": 30,
+      "ajto_max_s": 5.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 10,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.026,
+      "teves_szallitmany_arany": 0.026,
+      "eszlelesi_arany": 1.0,
+      "keses_median_s": -63.0,
+      "keses_p95_s": 6.0,
+      "keses_max_s": 46.0,
+      "legfeljebb_120s_arany": 1.0,
+      "hiba_median_s": -68.0,
+      "hiba_max_s": 21.0,
+      "ajto_db": 30,
+      "ajto_max_s": 46.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 11,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.006,
+      "teves_szallitmany_arany": 0.006,
+      "eszlelesi_arany": 0.9887005649717514,
+      "keses_median_s": -33.0,
+      "keses_p95_s": 31.0,
+      "keses_max_s": 85.0,
+      "legfeljebb_120s_arany": 0.989,
+      "hiba_median_s": -37.0,
+      "hiba_max_s": 42.0,
+      "ajto_db": 30,
+      "ajto_max_s": 85.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 12,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.0,
+      "teves_szallitmany_arany": 0.0,
+      "eszlelesi_arany": 0.9830508474576272,
+      "keses_median_s": -4.0,
+      "keses_p95_s": 63.0,
+      "keses_max_s": 140.0,
+      "legfeljebb_120s_arany": 0.972,
+      "hiba_median_s": -7.0,
+      "hiba_max_s": 72.0,
+      "ajto_db": 30,
+      "ajto_max_s": 140.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 13,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.0,
+      "teves_szallitmany_arany": 0.0,
+      "eszlelesi_arany": 0.9717514124293786,
+      "keses_median_s": 23.0,
+      "keses_p95_s": 98.0,
+      "keses_max_s": 460.0,
+      "legfeljebb_120s_arany": 0.944,
+      "hiba_median_s": 17.0,
+      "hiba_max_s": 104.0,
+      "ajto_db": 30,
+      "ajto_max_s": 460.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 14,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.0,
+      "teves_szallitmany_arany": 0.0,
+      "eszlelesi_arany": 0.9491525423728814,
+      "keses_median_s": 47.5,
+      "keses_p95_s": 116.0,
+      "keses_max_s": 530.0,
+      "legfeljebb_120s_arany": 0.91,
+      "hiba_median_s": 45.0,
+      "hiba_max_s": 134.0,
+      "ajto_db": 30,
+      "ajto_max_s": 530.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 15,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.0,
+      "teves_szallitmany_arany": 0.0,
+      "eszlelesi_arany": 0.943502824858757,
+      "keses_median_s": 68.0,
+      "keses_p95_s": 156.0,
+      "keses_max_s": 599.0,
+      "legfeljebb_120s_arany": 0.831,
+      "hiba_median_s": 66.0,
+      "hiba_max_s": 164.0,
+      "ajto_db": 30,
+      "ajto_max_s": 599.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 17.5,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.0,
+      "teves_szallitmany_arany": 0.0,
+      "eszlelesi_arany": 0.9209039548022598,
+      "keses_median_s": 125.0,
+      "keses_p95_s": 212.0,
+      "keses_max_s": 4453.0,
+      "legfeljebb_120s_arany": 0.384,
+      "hiba_median_s": 123.0,
+      "hiba_max_s": 243.0,
+      "ajto_db": 30,
+      "ajto_max_s": 4453.0
+    },
+    {
+      "szabaly": "halmozott",
+      "mert_hatar": 20,
+      "valodi_hatar": 15.0,
+      "szallitmany": 500,
+      "valodi_megszakadas": 177,
+      "teves_per_szallitmany": 0.0,
+      "teves_szallitmany_arany": 0.0,
+      "eszlelesi_arany": 0.903954802259887,
+      "keses_median_s": 178.0,
+      "keses_p95_s": 302.0,
+      "keses_max_s": 4628.0,
+      "legfeljebb_120s_arany": 0.04,
+      "hiba_median_s": 177.0,
+      "hiba_max_s": 343.0,
+      "ajto_db": 30,
+      "ajto_max_s": 4628.0
+    }
+  ],
+  "beavatkozas": [
+    {
+      "valtozat": "nincs beavatkozás",
+      "szallitmany": 166,
+      "valodi_megszakadas": 166,
+      "megmentett_arany": 0.0,
+      "valodi_H_median": 957.5,
+      "valodi_H_max": 1792.17,
+      "parancs_per_szallitmany": 0.0
+    },
+    {
+      "valtozat": "figyelmeztetés 30%-nál",
+      "szallitmany": 166,
+      "valodi_megszakadas": 63,
+      "megmentett_arany": 0.62,
+      "valodi_H_median": 11.71,
+      "valodi_H_max": 63.8,
+      "parancs_per_szallitmany": 13.54
+    },
+    {
+      "valtozat": "figyelmeztetés 50%-nál",
+      "szallitmany": 166,
+      "valodi_megszakadas": 103,
+      "megmentett_arany": 0.38,
+      "valodi_H_median": 17.77,
+      "valodi_H_max": 72.74,
+      "parancs_per_szallitmany": 12.33
+    },
+    {
+      "valtozat": "figyelmeztetés 70%-nál",
+      "szallitmany": 166,
+      "valodi_megszakadas": 159,
+      "megmentett_arany": 0.042,
+      "valodi_H_median": 21.93,
+      "valodi_H_max": 81.25,
+      "parancs_per_szallitmany": 11.55
+    }
+  ],
+  "robusztussag": [
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.0,
+      "szabaly": "küszöb",
+      "teves_per_szallitmany": 3.241,
+      "eszlelesi_arany": 1.0,
+      "keses_p95_s": -55.0,
+      "legfeljebb_120s_arany": 1.0
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.0,
+      "szabaly": "halmozott 15",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.8909090909090909,
+      "keses_p95_s": 142.0,
+      "legfeljebb_120s_arany": 0.7818181818181819
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.0,
+      "szabaly": "halmozott 12",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.9818181818181818,
+      "keses_p95_s": 112.0,
+      "legfeljebb_120s_arany": 0.9454545454545454
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.1,
+      "szabaly": "küszöb",
+      "teves_per_szallitmany": 2.861,
+      "eszlelesi_arany": 1.0,
+      "keses_p95_s": -60.0,
+      "legfeljebb_120s_arany": 1.0
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.1,
+      "szabaly": "halmozott 15",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.8909090909090909,
+      "keses_p95_s": 126.0,
+      "legfeljebb_120s_arany": 0.8363636363636363
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.1,
+      "szabaly": "halmozott 12",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.9818181818181818,
+      "keses_p95_s": 115.0,
+      "legfeljebb_120s_arany": 0.9454545454545454
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.2,
+      "szabaly": "küszöb",
+      "teves_per_szallitmany": 2.608,
+      "eszlelesi_arany": 1.0,
+      "keses_p95_s": -55.0,
+      "legfeljebb_120s_arany": 1.0
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.2,
+      "szabaly": "halmozott 15",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.9090909090909091,
+      "keses_p95_s": 143.0,
+      "legfeljebb_120s_arany": 0.8545454545454545
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.2,
+      "szabaly": "halmozott 12",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.9818181818181818,
+      "keses_p95_s": 95.0,
+      "legfeljebb_120s_arany": 0.9636363636363636
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.4,
+      "szabaly": "küszöb",
+      "teves_per_szallitmany": 2.066,
+      "eszlelesi_arany": 1.0,
+      "keses_p95_s": -40.0,
+      "legfeljebb_120s_arany": 1.0
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.4,
+      "szabaly": "halmozott 15",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.9090909090909091,
+      "keses_p95_s": 155.0,
+      "legfeljebb_120s_arany": 0.7818181818181819
+    },
+    {
+      "parameter": "kiesesi_valoszinuseg",
+      "ertek": 0.4,
+      "szabaly": "halmozott 12",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.9818181818181818,
+      "keses_p95_s": 90.0,
+      "legfeljebb_120s_arany": 0.9454545454545454
+    },
+    {
+      "parameter": "zaj_szoras_C",
+      "ertek": 0.1,
+      "szabaly": "küszöb",
+      "teves_per_szallitmany": 1.488,
+      "eszlelesi_arany": 1.0,
+      "keses_p95_s": -50.0,
+      "legfeljebb_120s_arany": 1.0
+    },
+    {
+      "parameter": "zaj_szoras_C",
+      "ertek": 0.1,
+      "szabaly": "halmozott 15",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.8909090909090909,
+      "keses_p95_s": 136.0,
+      "legfeljebb_120s_arany": 0.7818181818181819
+    },
+    {
+      "parameter": "zaj_szoras_C",
+      "ertek": 0.1,
+      "szabaly": "halmozott 12",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.9818181818181818,
+      "keses_p95_s": 135.0,
+      "legfeljebb_120s_arany": 0.9272727272727272
+    },
+    {
+      "parameter": "zaj_szoras_C",
+      "ertek": 0.25,
+      "szabaly": "küszöb",
+      "teves_per_szallitmany": 3.241,
+      "eszlelesi_arany": 1.0,
+      "keses_p95_s": -55.0,
+      "legfeljebb_120s_arany": 1.0
+    },
+    {
+      "parameter": "zaj_szoras_C",
+      "ertek": 0.25,
+      "szabaly": "halmozott 15",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.8909090909090909,
+      "keses_p95_s": 142.0,
+      "legfeljebb_120s_arany": 0.7818181818181819
+    },
+    {
+      "parameter": "zaj_szoras_C",
+      "ertek": 0.25,
+      "szabaly": "halmozott 12",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.9818181818181818,
+      "keses_p95_s": 112.0,
+      "legfeljebb_120s_arany": 0.9454545454545454
+    },
+    {
+      "parameter": "zaj_szoras_C",
+      "ertek": 0.5,
+      "szabaly": "küszöb",
+      "teves_per_szallitmany": 6.446,
+      "eszlelesi_arany": 1.0,
+      "keses_p95_s": -55.0,
+      "legfeljebb_120s_arany": 1.0
+    },
+    {
+      "parameter": "zaj_szoras_C",
+      "ertek": 0.5,
+      "szabaly": "halmozott 15",
+      "teves_per_szallitmany": 0.0,
+      "eszlelesi_arany": 0.9090909090909091,
+      "keses_p95_s": 142.0,
+      "legfeljebb_120s_arany": 0.8363636363636363
+    },
+    {
+      "parameter": "zaj_szoras_C",
+      "ertek": 0.5,
+      "szabaly": "halmozott 12",
+      "teves_per_szallitmany": 0.012,
+      "eszlelesi_arany": 0.9818181818181818,
+      "keses_p95_s": 80.0,
+      "legfeljebb_120s_arany": 0.9818181818181818
+    }
+  ]
+}

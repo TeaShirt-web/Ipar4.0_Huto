@@ -1,0 +1,22 @@
+parameter,ertek,szabaly,teves_per_szallitmany,eszlelesi_arany,keses_p95_s,legfeljebb_120s_arany
+kiesesi_valoszinuseg,0.0,küszöb,3.241,1.0,-55.0,1.0
+kiesesi_valoszinuseg,0.0,halmozott 15,0.0,0.8909090909090909,142.0,0.7818181818181819
+kiesesi_valoszinuseg,0.0,halmozott 12,0.0,0.9818181818181818,112.0,0.9454545454545454
+kiesesi_valoszinuseg,0.1,küszöb,2.861,1.0,-60.0,1.0
+kiesesi_valoszinuseg,0.1,halmozott 15,0.0,0.8909090909090909,126.0,0.8363636363636363
+kiesesi_valoszinuseg,0.1,halmozott 12,0.0,0.9818181818181818,115.0,0.9454545454545454
+kiesesi_valoszinuseg,0.2,küszöb,2.608,1.0,-55.0,1.0
+kiesesi_valoszinuseg,0.2,halmozott 15,0.0,0.9090909090909091,143.0,0.8545454545454545
+kiesesi_valoszinuseg,0.2,halmozott 12,0.0,0.9818181818181818,95.0,0.9636363636363636
+kiesesi_valoszinuseg,0.4,küszöb,2.066,1.0,-40.0,1.0
+kiesesi_valoszinuseg,0.4,halmozott 15,0.0,0.9090909090909091,155.0,0.7818181818181819
+kiesesi_valoszinuseg,0.4,halmozott 12,0.0,0.9818181818181818,90.0,0.9454545454545454
+zaj_szoras_C,0.1,küszöb,1.488,1.0,-50.0,1.0
+zaj_szoras_C,0.1,halmozott 15,0.0,0.8909090909090909,136.0,0.7818181818181819
+zaj_szoras_C,0.1,halmozott 12,0.0,0.9818181818181818,135.0,0.9272727272727272
+zaj_szoras_C,0.25,küszöb,3.241,1.0,-55.0,1.0
+zaj_szoras_C,0.25,halmozott 15,0.0,0.8909090909090909,142.0,0.7818181818181819
+zaj_szoras_C,0.25,halmozott 12,0.0,0.9818181818181818,112.0,0.9454545454545454
+zaj_szoras_C,0.5,küszöb,6.446,1.0,-55.0,1.0
+zaj_szoras_C,0.5,halmozott 15,0.0,0.9090909090909091,142.0,0.8363636363636363
+zaj_szoras_C,0.5,halmozott 12,0.012,0.9818181818181818,80.0,0.9818181818181818

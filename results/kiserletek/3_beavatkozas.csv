@@ -1,0 +1,5 @@
+valtozat,szallitmany,valodi_megszakadas,megmentett_arany,valodi_H_median,valodi_H_max,parancs_per_szallitmany
+nincs beavatkozás,166,166,0.0,957.5,1792.17,0.0
+figyelmeztetés 30%-nál,166,63,0.62,11.71,63.8,13.54
+figyelmeztetés 50%-nál,166,103,0.38,17.77,72.74,12.33
+figyelmeztetés 70%-nál,166,159,0.042,21.93,81.25,11.55
