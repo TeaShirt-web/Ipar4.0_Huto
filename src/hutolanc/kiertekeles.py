@@ -18,6 +18,7 @@ A beavatkozás viszont megváltoztatja a fizikát, ezért ott újra kell futtatn
 from __future__ import annotations
 
 import bisect
+import math
 import random
 import statistics
 from dataclasses import dataclass, field
@@ -182,4 +183,35 @@ def ertekel(futasok: list[Futas], szabaly_nev: str, r: dict, valodi_hatar: float
         "keses_legfeljebb_120s_arany": (sum(k <= 120 for k in kesesek) / len(pozitiv)) if pozitiv else None,
         "okonkent": okonkent,
         "kesesek_s": kesesek,
+        "teves_szallitmanyonkent": [x.teves for x in o],
+        "ci95": {
+            "teves_per_szallitmany": bootstrap_ci([x.teves for x in o], statistics.mean),
+            "teves_szallitmany_arany": wilson_ci(sum(x.teves > 0 for x in o), len(o)),
+            "legfeljebb_120s_arany": wilson_ci(sum(k <= 120 for k in kesesek), len(pozitiv)) if pozitiv else None,
+            "keses_median_s": bootstrap_ci(kesesek, statistics.median) if kesesek else None,
+        },
     }
+
+
+# --- statisztikai validálás -------------------------------------------------------------------
+
+def wilson_ci(k: int, n: int, z: float = 1.959964) -> tuple[float, float] | None:
+    """Arány 95%-os Wilson-féle konfidenciaintervalluma (k siker n kísérletből)."""
+    if n == 0:
+        return None
+    p = k / n
+    nevezo = 1 + z * z / n
+    kozep = (p + z * z / (2 * n)) / nevezo
+    fel = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / nevezo
+    return (max(0.0, kozep - fel), min(1.0, kozep + fel))
+
+
+def bootstrap_ci(adat, statisztika, b: int = 2000, mag: int = 12345) -> tuple[float, float] | None:
+    """Percentilis-bootstrap 95%-os konfidenciaintervallum (b újramintavétel, rögzített maggal)."""
+    adat = list(adat)
+    if not adat:
+        return None
+    rng = random.Random(mag)
+    n = len(adat)
+    becslesek = sorted(statisztika([adat[rng.randrange(n)] for _ in range(n)]) for _ in range(b))
+    return (becslesek[int(0.025 * b)], becslesek[int(0.975 * b) - 1])

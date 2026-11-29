@@ -6,10 +6,23 @@ import pytest
 from hutolanc import beallitasok
 from hutolanc.forgatokonyv import ajtonyitas, kompresszorhiba, normal, veletlen_szallitmany
 from hutolanc.hoterheles import KuszobSzabaly
-from hutolanc.kiertekeles import epizodok, ertekel, osztalyoz, szimulal
+from hutolanc.kiertekeles import bootstrap_ci, epizodok, ertekel, osztalyoz, szimulal, wilson_ci
 
 CFG = beallitasok.betolt()
 R = CFG["riasztas"]
+
+
+def test_wilson_ci():
+    lo, hi = wilson_ci(97, 100)
+    assert lo == pytest.approx(0.9154, abs=1e-3) and hi == pytest.approx(0.9897, abs=1e-3)
+    assert wilson_ci(0, 50)[0] == 0.0 and wilson_ci(0, 0) is None
+
+
+def test_bootstrap_ci_tartalmazza_a_becslest():
+    import statistics
+    adat = list(range(100))
+    lo, hi = bootstrap_ci(adat, statistics.mean)
+    assert lo < 49.5 < hi and hi - lo < 20
 
 
 def test_epizodok():

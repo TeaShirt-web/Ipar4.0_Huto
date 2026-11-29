@@ -1,4 +1,4 @@
-valtozat,szabaly,mert_hatar,valodi_hatar,szallitmany,valodi_megszakadas,teves_per_szallitmany,teves_szallitmany_arany,eszlelesi_arany,keses_median_s,keses_p95_s,keses_max_s,legfeljebb_120s_arany,hiba_median_s,hiba_max_s,ajto_db,ajto_max_s
-Küszöbszabály (8 °C),kuszob,12.0,15.0,500,177,3.094,0.766,1.0,-487.0,-55.0,52.0,1.0,-512.0,-17.0,30,52.0
-"Halmozott, határ 15 (ráhagyás nélkül)",halmozott,15.0,15.0,500,177,0.0,0.0,0.943502824858757,68.0,156.0,599.0,0.831,66.0,164.0,30,599.0
-"Halmozott, mért határ 12 (beállított)",halmozott,12.0,15.0,500,177,0.0,0.0,0.9830508474576272,-4.0,63.0,140.0,0.972,-7.0,72.0,30,140.0
+valtozat,szabaly,mert_hatar,valodi_hatar,szallitmany,valodi_megszakadas,teves_per_szallitmany,teves_szallitmany_arany,eszlelesi_arany,keses_median_s,keses_p95_s,keses_max_s,legfeljebb_120s_arany,hiba_median_s,hiba_max_s,ajto_db,ajto_max_s,teves_per_szallitmany_ci95,teves_szallitmany_arany_ci95,legfeljebb_120s_arany_ci95,keses_median_s_ci95
+Küszöbszabály (8 °C),kuszob,12.0,15.0,500,177,3.094,0.766,1.0,-487.0,-55.0,52.0,1.0,-512.0,-17.0,30,52.0,2.862..3.348,0.727..0.801,0.979..1.000,-505..-468
+"Halmozott, határ 15 (ráhagyás nélkül)",halmozott,15.0,15.0,500,177,0.0,0.0,0.943502824858757,68.0,156.0,599.0,0.831,66.0,164.0,30,599.0,0.000..0.000,0.000..0.008,0.768..0.879,65..77
+"Halmozott, mért határ 12 (beállított)",halmozott,12.0,15.0,500,177,0.0,0.0,0.9830508474576272,-4.0,63.0,140.0,0.972,-7.0,72.0,30,140.0,0.000..0.000,0.000..0.008,0.936..0.988,-8..2

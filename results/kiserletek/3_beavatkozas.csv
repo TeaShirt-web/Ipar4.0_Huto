@@ -1,5 +1,5 @@
-valtozat,szallitmany,valodi_megszakadas,megmentett_arany,valodi_H_median,valodi_H_max,parancs_per_szallitmany
-nincs beavatkozás,166,166,0.0,957.5,1792.17,0.0
-figyelmeztetés 30%-nál,166,58,0.651,10.71,61.83,13.69
-figyelmeztetés 50%-nál,166,81,0.512,14.4,66.7,12.76
-figyelmeztetés 70%-nál,166,147,0.114,17.94,73.57,12.01
+valtozat,szallitmany,valodi_megszakadas,megmentett_arany,megmentett_arany_ci95,valodi_H_median,valodi_H_max,parancs_per_szallitmany
+nincs beavatkozás,166,166,0.0,0.000..0.023,957.5,1792.17,0.0
+figyelmeztetés 30%-nál,166,58,0.651,0.575..0.719,10.71,61.83,13.69
+figyelmeztetés 50%-nál,166,81,0.512,0.437..0.587,14.4,66.7,12.76
+figyelmeztetés 70%-nál,166,147,0.114,0.075..0.172,17.94,73.57,12.01

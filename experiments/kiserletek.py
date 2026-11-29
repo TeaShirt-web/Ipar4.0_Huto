@@ -34,7 +34,7 @@ sys.path.insert(0, str(GYOKER / "src"))
 from hutolanc import beallitasok  # noqa: E402
 from hutolanc.forgatokonyv import veletlen_szallitmany  # noqa: E402
 from hutolanc.hoterheles import valodi_hatar  # noqa: E402
-from hutolanc.kiertekeles import ertekel, szimulal  # noqa: E402
+from hutolanc.kiertekeles import ertekel, szimulal, wilson_ci  # noqa: E402
 
 KI = GYOKER / "results" / "kiserletek"
 SZALLITMANY = dict(hossz_perc=240, ajtonyitas_per_ora=0.5, ajto_perc=(0.5, 2.0), hiba_valoszinuseg=0.3)
@@ -78,7 +78,29 @@ def lapos(e: dict) -> dict:
         else round(e["keses_legfeljebb_120s_arany"], 3),
         "hiba_median_s": e["okonkent"]["hiba"]["median_s"], "hiba_max_s": e["okonkent"]["hiba"]["max_s"],
         "ajto_db": e["okonkent"]["ajto"]["db"], "ajto_max_s": e["okonkent"]["ajto"]["max_s"],
+        "teves_per_szallitmany_ci95": ci_szoveg(e["ci95"]["teves_per_szallitmany"], 3),
+        "teves_szallitmany_arany_ci95": ci_szoveg(e["ci95"]["teves_szallitmany_arany"], 3),
+        "legfeljebb_120s_arany_ci95": ci_szoveg(e["ci95"]["legfeljebb_120s_arany"], 3),
+        "keses_median_s_ci95": ci_szoveg(e["ci95"]["keses_median_s"], 0),
     }
+
+
+def ci_szoveg(ci, d):
+    return "" if ci is None else f"{ci[0]:.{d}f}..{ci[1]:.{d}f}"
+
+
+def ci_szazalek(s):
+    if not s:
+        return "–"
+    a, b = (float(x) for x in s.split(".."))
+    return f"{100 * a:.0f}–{100 * b:.0f}%"
+
+
+def ci_perc(s):
+    if not s:
+        return "–"
+    a, b = (float(x) for x in s.split(".."))
+    return f"{a / 60:+.1f}…{b / 60:+.1f}"
 
 
 def mpl():
@@ -191,8 +213,10 @@ def beavatkozas(n, cfg, pool):
         H = sorted(f.valodi_H[-1] for f in fs)
         megsz = sum(f.valodi_megszakadas(hatar) is not None for f in fs)
         eloszlas[nev] = H
+        ci = wilson_ci(n - megsz, n)
         sorok.append({"valtozat": nev, "szallitmany": n, "valodi_megszakadas": megsz,
                       "megmentett_arany": round(1 - megsz / n, 3),
+                      "megmentett_arany_ci95": f"{ci[0]:.3f}..{ci[1]:.3f}",
                       "valodi_H_median": round(H[n // 2], 2), "valodi_H_max": round(H[-1], 2),
                       "parancs_per_szallitmany": round(sum(len(f.parancsok) for f in fs) / n, 2)})
     csv_ir("3_beavatkozas.csv", sorok)
@@ -313,7 +337,9 @@ def main(argv=None):
           f"Véletlen szállítmányok: {s['hossz_perc']} perc, átlagosan óránként {s['ajtonyitas_per_ora']} "
           f"ajtónyitás ({s['ajto_perc'][0]}–{s['ajto_perc'][1]} perc), {int(100 * s['hiba_valoszinuseg'])}% "
           f"eséllyel kompresszorhiba. Valódi határ: {cfg['riasztas']['hatar_C_perc']:g} °C·perc. "
-          f"Késés: a riasztás ideje mínusz a valódi megszakadás ideje (negatív: előbb szólt).\n",
+          f"Késés: a riasztás ideje mínusz a valódi megszakadás ideje (negatív: előbb szólt). "
+          f"95% CI: az arányokra Wilson-intervallum, az átlagra és a mediánra percentilis-bootstrap "
+          f"(2000 újramintavétel).\n",
           f"## 1. Érzékenység: a halmozott szabály mért határa ({n_fo} szállítmány)\n",
           "![](1_erzekenyseg.png)\n",
           md_tabla(erz, [("mért határ", lambda r: szam(r["mert_hatar"], 1)),
@@ -322,23 +348,29 @@ def main(argv=None):
                          ("észlelt", lambda r: szazalek(r["eszlelesi_arany"])),
                          ("késés medián [perc]", lambda r: perc(r["keses_median_s"])),
                          ("késés max [perc]", lambda r: perc(r["keses_max_s"])),
-                         ("≤ 120 s", lambda r: szazalek(r["legfeljebb_120s_arany"]))]),
+                         ("≤ 120 s", lambda r: szazalek(r["legfeljebb_120s_arany"])),
+                         ("≤ 120 s, 95% CI", lambda r: ci_szazalek(r["legfeljebb_120s_arany_ci95"]))]),
           f"\nAjánlott mért határ: **{ah:g} °C·perc** (a legnagyobb, amelynél a valódi megszakadások "
           f"legalább 95%-a 120 s-on belül jelezve van).\n",
           f"## 2. Összehasonlítás ({n_fo} szállítmány)\n", "![](2_osszehasonlitas.png)\n",
           md_tabla([lapos(e) | {"nev": n} for n, e in ossz],
                    [("változat", lambda r: r["nev"]),
-                    ("téves / szállítmány", lambda r: szam(r["teves_per_szallitmany"])),
-                    ("téves riasztást kapott szállítmány", lambda r: szazalek(r["teves_szallitmany_arany"])),
+                    ("téves / szállítmány (95% CI)", lambda r: f"{szam(r['teves_per_szallitmany'])} "
+                                                              f"({r['teves_per_szallitmany_ci95'].replace('..', '–')})"),
+                    ("téves riasztást kapott szállítmány (95% CI)", lambda r: f"{szazalek(r['teves_szallitmany_arany'])} "
+                                                                             f"({ci_szazalek(r['teves_szallitmany_arany_ci95'])})"),
                     ("észlelt", lambda r: szazalek(r["eszlelesi_arany"])),
-                    ("késés medián [perc]", lambda r: perc(r["keses_median_s"])),
+                    ("késés medián [perc] (95% CI)", lambda r: f"{perc(r['keses_median_s'])} "
+                                                              f"({ci_perc(r['keses_median_s_ci95'])})"),
                     ("késés max [perc]", lambda r: perc(r["keses_max_s"])),
-                    ("≤ 120 s", lambda r: szazalek(r["legfeljebb_120s_arany"]))]),
+                    ("≤ 120 s (95% CI)", lambda r: f"{szazalek(r['legfeljebb_120s_arany'])} "
+                                                  f"({ci_szazalek(r['legfeljebb_120s_arany_ci95'])})")]),
           f"\n## 3. Beavatkozás ({n_mellek} kompresszorhibás szállítmány változatonként)\n",
           "![](3_beavatkozas.png)\n",
           md_tabla(beav, [("változat", lambda r: r["valtozat"]),
                           ("valódi megszakadás", lambda r: f"{r['valodi_megszakadas']} / {r['szallitmany']}"),
-                          ("megmentett", lambda r: szazalek(r["megmentett_arany"])),
+                          ("megmentett (95% CI)", lambda r: f"{szazalek(r['megmentett_arany'])} "
+                                                            f"({ci_szazalek(r['megmentett_arany_ci95'])})"),
                           ("H medián", lambda r: szam(r["valodi_H_median"])),
                           ("H max", lambda r: szam(r["valodi_H_max"])),
                           ("parancs / szállítmány", lambda r: szam(r["parancs_per_szallitmany"]))]),
