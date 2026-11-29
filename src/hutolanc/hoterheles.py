@@ -118,6 +118,12 @@ class TartalekVezerlo:
         return None
 
 
+def valodi_hatar(r: dict) -> float:
+    """A lánc megszakadásának definíciója (a valódi hőterhelés határa). Ha nincs külön
+    megadva, ugyanaz, mint a szabály határa."""
+    return r.get("valodi_hatar_C_perc", r["hatar_C_perc"])
+
+
 def szabalyok_cfg_bol(r: dict) -> tuple[KuszobSzabaly, HalmozottSzabaly]:
     return (KuszobSzabaly(r["felso_hatar_C"]),
             HalmozottSzabaly(r["felso_hatar_C"], r["hatar_C_perc"], r["figyelmeztetes_arany"],

@@ -33,6 +33,7 @@ sys.path.insert(0, str(GYOKER / "src"))
 
 from hutolanc import beallitasok  # noqa: E402
 from hutolanc.forgatokonyv import veletlen_szallitmany  # noqa: E402
+from hutolanc.hoterheles import valodi_hatar  # noqa: E402
 from hutolanc.kiertekeles import ertekel, szimulal  # noqa: E402
 
 KI = GYOKER / "results" / "kiserletek"
@@ -100,7 +101,7 @@ def vizszintes_boxplot(ax, adatok):
 
 def erzekenyseg(futasok, cfg):
     r0 = cfg["riasztas"]
-    sorok = [lapos(ertekel(futasok, "halmozott", dict(r0, hatar_C_perc=h), valodi_hatar=r0["hatar_C_perc"]))
+    sorok = [lapos(ertekel(futasok, "halmozott", dict(r0, hatar_C_perc=h), valodi_hatar=valodi_hatar(r0)))
              for h in MERT_HATAROK]
     csv_ir("1_erzekenyseg.csv", sorok)
     # ajánlott: a legnagyobb mért határ, amelynél a valódi megszakadások legalább 95%-át 120 s-on belül jelzi
@@ -134,20 +135,22 @@ def erzekenyseg(futasok, cfg):
 
 def osszehasonlitas(futasok, cfg, ajanlott_hatar):
     r0 = cfg["riasztas"]
+    vh = valodi_hatar(r0)
     valtozatok = [("Küszöbszabály (8 °C)", "kuszob", r0),
-                  ("Halmozott, határ 15", "halmozott", r0)]
-    if ajanlott_hatar and ajanlott_hatar != r0["hatar_C_perc"]:
-        valtozatok.append((f"Halmozott, mért határ {ajanlott_hatar:g}", "halmozott",
+                  (f"Halmozott, határ {vh:g} (ráhagyás nélkül)", "halmozott", dict(r0, hatar_C_perc=vh)),
+                  (f"Halmozott, mért határ {r0['hatar_C_perc']:g} (beállított)", "halmozott", r0)]
+    if ajanlott_hatar not in (vh, r0["hatar_C_perc"]):
+        valtozatok.append((f"Halmozott, mért határ {ajanlott_hatar:g} (mérés szerint ajánlott)", "halmozott",
                            dict(r0, hatar_C_perc=ajanlott_hatar)))
-    eredm = [(nev, ertekel(futasok, sz, r, valodi_hatar=r0["hatar_C_perc"])) for nev, sz, r in valtozatok]
+    eredm = [(nev, ertekel(futasok, sz, r, valodi_hatar=vh)) for nev, sz, r in valtozatok]
     csv_ir("2_osszehasonlitas.csv", [dict(valtozat=n, **lapos(e)) for n, e in eredm])
 
     plt = mpl()
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 4.2), gridspec_kw={"width_ratios": [1, 1.4]})
     nevek = [n for n, _ in eredm]
-    szinek = ["#c0392b", "#7c3aed", "#2563eb"][:len(eredm)]
+    szinek = ["#c0392b", "#7c3aed", "#2563eb", "#0e9f6e"][:len(eredm)]
     a1.bar(range(len(eredm)), [e["teves_riasztas_per_szallitmany"] for _, e in eredm], color=szinek)
-    a1.set_xticks(range(len(eredm)), [n.replace(", ", "\n") for n in nevek], fontsize=8)
+    a1.set_xticks(range(len(eredm)), [n.replace(", ", "\n").replace(" (", "\n(") for n in nevek], fontsize=7)
     a1.set_ylabel("téves riasztás / szállítmány")
     a1.set_title("Téves riasztások")
     for i, (_, e) in enumerate(eredm):
@@ -160,7 +163,7 @@ def osszehasonlitas(futasok, cfg, ajanlott_hatar):
         kint = sum(not also <= k / 60 <= felso for k in e["kesesek_s"])
         if kint:
             a2.text(also - .5, i + .28, f"{kint} pont a tengelyen kívül (a szélére téve)", fontsize=7, color="gray")
-    a2.set_yticks(range(1, len(eredm) + 1), [n.replace(", ", "\n") for n in nevek], fontsize=8)
+    a2.set_yticks(range(1, len(eredm) + 1), [n.replace(", ", "\n").replace(" (", "\n(") for n in nevek], fontsize=7)
     a2.axvline(2, color="gray", ls="--", lw=1)
     a2.axvline(0, color="black", lw=.8)
     a2.text(2, len(eredm) + .35, " 2 perc", color="gray", fontsize=8)
@@ -176,7 +179,7 @@ def osszehasonlitas(futasok, cfg, ajanlott_hatar):
 
 def beavatkozas(n, cfg, pool):
     szall = dict(SZALLITMANY, hiba_valoszinuseg=1.0)
-    hatar = cfg["riasztas"]["hatar_C_perc"]
+    hatar = valodi_hatar(cfg["riasztas"])
     sorok, eloszlas = [], {}
     valtozatok = [("nincs beavatkozás", None, None)] + [
         (f"figyelmeztetés {int(a * 100)}%-nál", a, cfg["beavatkozas"]) for a in (0.3, 0.5, 0.7)]
@@ -220,9 +223,9 @@ def robusztussag(n, cfg, pool, ajanlott_hatar):
             c = copy.deepcopy(cfg)
             c["szenzor"][parameter] = v
             fs = szimulacios_sor(n, c, pool=pool)
-            for nev, sz, r in (("küszöb", "kuszob", r0), ("halmozott 15", "halmozott", r0),
+            for nev, sz, r in (("küszöb", "kuszob", r0), ("halmozott 15", "halmozott", dict(r0, hatar_C_perc=valodi_hatar(r0))),
                                (f"halmozott {ajanlott_hatar:g}", "halmozott", dict(r0, hatar_C_perc=ajanlott_hatar))):
-                e = ertekel(fs, sz, r, valodi_hatar=r0["hatar_C_perc"])
+                e = ertekel(fs, sz, r, valodi_hatar=valodi_hatar(r0))
                 sorok.append({"parameter": parameter, "ertek": v, "szabaly": nev,
                               "teves_per_szallitmany": round(e["teves_riasztas_per_szallitmany"], 3),
                               "eszlelesi_arany": e["eszlelesi_arany"],
@@ -287,7 +290,7 @@ def main(argv=None):
         futasok = szimulacios_sor(n_fo, cfg, pool=pool)
         print("1. érzékenység...")
         erz, ajanlott = erzekenyseg(futasok, cfg)
-        ah = ajanlott["mert_hatar"] if ajanlott else cfg["riasztas"]["hatar_C_perc"]
+        ah = ajanlott["mert_hatar"] if ajanlott else valodi_hatar(cfg["riasztas"])
         print(f"2. összehasonlítás (ajánlott mért határ: {ah:g})...")
         ossz = osszehasonlitas(futasok, cfg, ah)
         print(f"3. beavatkozás ({n_mellek} kompresszorhibás szállítmány változatonként)...")

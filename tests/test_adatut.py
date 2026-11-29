@@ -14,7 +14,7 @@ from hutolanc.feldolgozo import Feldolgozo, MqttFeldolgozo
 import json
 
 from hutolanc.forgatokonyv import ajtonyitas, kompresszorhiba
-from hutolanc.hoterheles import valodi_megszakadas
+from hutolanc.hoterheles import valodi_hatar, valodi_megszakadas
 from hutolanc.publikalo import Publikalo
 
 
@@ -143,8 +143,8 @@ def test_kompresszorhiba_riasztas_es_kesese_mqtt_lancon():
     riasztas = next(x for x in tipus(kapott, "riasztas")
                     if x["szabaly"] == "halmozott" and x["allapot"] == "MEGSZAKADT")
     mikor, _ = valodi_megszakadas([(t, T) for t, T, *_ in pub.valodi],
-                                  cfg["riasztas"]["felso_hatar_C"], cfg["riasztas"]["hatar_C_perc"])
-    assert 0 <= riasztas["szim_ido_s"] - mikor <= 120
+                                  cfg["riasztas"]["felso_hatar_C"], valodi_hatar(cfg["riasztas"]))
+    assert riasztas["szim_ido_s"] - mikor <= 120
     assert not tipus(kapott, "parancs")               # beavatkozás kikapcsolva
 
 
@@ -161,5 +161,5 @@ def test_beavatkozas_zart_hurok_mqtt_lancon():
     assert pub.parancsok and pub.parancsok[0][1] is True   # a publikáló meg is kapta
     assert any(ta for *_, ta in pub.valodi)                # és a kamrában be is kapcsolt
     mikor, H = valodi_megszakadas([(t, T) for t, T, *_ in pub.valodi],
-                                  cfg["riasztas"]["felso_hatar_C"], cfg["riasztas"]["hatar_C_perc"])
-    assert mikor is None and H < cfg["riasztas"]["hatar_C_perc"]
+                                  cfg["riasztas"]["felso_hatar_C"], valodi_hatar(cfg["riasztas"]))
+    assert mikor is None and H < valodi_hatar(cfg["riasztas"])

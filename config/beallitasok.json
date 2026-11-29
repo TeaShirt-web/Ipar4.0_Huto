@@ -30,11 +30,12 @@
   },
 
   "riasztas": {
-    "_leiras": "also/felso_hatar_C: a megengedett tartomány; hatar_C_perc: a halmozott hőterhelés riasztási határa; figyelmeztetes_arany: a határ ekkora részénél figyelmeztet; tolerancia_C: a küszöb fölötti ennyi túllépést nem számolja (a zaj torzításának csökkentésére); csend_idotullepes_s: ennyi adatcsend után 'nincs adat'.",
+    "_leiras": "also/felso_hatar_C: a megengedett tartomány; valodi_hatar_C_perc: a lánc megszakadásának DEFINÍCIÓJA (a valódi hőterhelés határa, a kiértékeléshez); hatar_C_perc: a halmozott szabály riasztási határa a MÉRT jelen - a kísérletek alapján 12 (biztonsági ráhagyás a szenzor késése miatt, lásd results/kiserletek); figyelmeztetes_arany: a szabály határának ekkora részénél figyelmeztet és élesíti a beavatkozást - a kísérletek alapján 0,3; tolerancia_C: a küszöb fölötti ennyi túllépést nem számolja (a zaj torzításának csökkentésére); csend_idotullepes_s: ennyi adatcsend után 'nincs adat'.",
     "also_hatar_C": 2.0,
     "felso_hatar_C": 8.0,
-    "hatar_C_perc": 15.0,
-    "figyelmeztetes_arany": 0.5,
+    "valodi_hatar_C_perc": 15.0,
+    "hatar_C_perc": 12.0,
+    "figyelmeztetes_arany": 0.3,
     "tolerancia_C": 0.0,
     "csend_idotullepes_s": 30.0
   },

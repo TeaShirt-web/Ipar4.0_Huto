@@ -39,11 +39,12 @@ def test_osztalyozas_elmulasztott():
 
 def test_valodi_megszakadas_a_futasbol():
     f = szimulal(kompresszorhiba(), CFG, mag=1)
-    t = f.valodi_megszakadas(R["hatar_C_perc"])
+    vh = R["valodi_hatar_C_perc"]
+    t = f.valodi_megszakadas(vh)
     assert t is not None and t > 20 * 60
     i = f.valodi_t.index(t)
-    assert f.valodi_H[i] >= R["hatar_C_perc"] > f.valodi_H[i - 1]
-    assert szimulal(normal(), CFG, mag=1).valodi_megszakadas(R["hatar_C_perc"]) is None
+    assert f.valodi_H[i] >= vh > f.valodi_H[i - 1]
+    assert szimulal(normal(), CFG, mag=1).valodi_megszakadas(vh) is None
 
 
 def test_ertekel_kis_mintan():
@@ -54,14 +55,14 @@ def test_ertekel_kis_mintan():
     assert k["valodi_megszakadas"] == h["valodi_megszakadas"] == 1
     assert k["teves_riasztas_ossz"] >= 1 and h["teves_riasztas_ossz"] == 0
     assert h["okonkent"]["hiba"]["db"] == 1 and h["okonkent"]["ajto"]["db"] == 0
-    assert 0 <= h["keses_s"]["median"] <= 120
+    assert h["keses_s"]["median"] <= 120       # a ráhagyás miatt akár előbb is szólhat (negatív)
 
 
 def test_biztonsagi_rahagyas_hatasa():
     """Kisebb mért határ (ugyanazzal a valódi határral) korábban riaszt."""
     rng = random.Random(4)
     fs = [szimulal(veletlen_szallitmany(rng, hiba_valoszinuseg=1.0), CFG, mag=i) for i in range(15)]
-    alap = ertekel(fs, "halmozott", R, valodi_hatar=15)
+    alap = ertekel(fs, "halmozott", dict(R, hatar_C_perc=15), valodi_hatar=15)
     rahagy = ertekel(fs, "halmozott", dict(R, hatar_C_perc=10), valodi_hatar=15)
     assert rahagy["keses_s"]["median"] < alap["keses_s"]["median"]
 

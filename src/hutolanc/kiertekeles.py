@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from .forgatokonyv import KOMPRESSZORHIBA, Forgatokonyv
 from .hoterheles import (MEGSZAKADT, HalmozottHoterheles, HalmozottSzabaly, KuszobSzabaly,
                          TartalekVezerlo)
+from .hoterheles import valodi_hatar as hatar_definicio
 from .kamra import Hutokamra
 from .szenzor import HomersekletSzenzor
 
@@ -140,10 +141,10 @@ def ertekel(futasok: list[Futas], szabaly_nev: str, r: dict, valodi_hatar: float
     """Egy szabálybeállítás mutatói sok szállítmányon.
 
     r: a szabály beállításai (a mért soron ezzel dönt); valodi_hatar: a valódi megszakadás
-    definíciója (alapból ugyanaz, mint r["hatar_C_perc"]). A kettő szétválasztásával mérhető,
+    definíciója (alapból r["valodi_hatar_C_perc"]). A kettő szétválasztásával mérhető,
     mit ad egy biztonsági ráhagyás (a szabály határa kisebb, mint a valódi határ).
     """
-    vh = r["hatar_C_perc"] if valodi_hatar is None else valodi_hatar
+    vh = hatar_definicio(r) if valodi_hatar is None else valodi_hatar
     o, okok = [], []
     for f in futasok:
         tc = f.valodi_megszakadas(vh)

@@ -142,10 +142,10 @@ def main(argv=None) -> None:
         pub.futtat()
         print(f"Kész: {pub.elkuldott} üzenet elküldve, {pub.kiesett} szenzorkiesés, "
               f"{len(pub.parancsok)} parancs fogadva.")
-        from .hoterheles import valodi_megszakadas
+        from .hoterheles import valodi_hatar, valodi_megszakadas
         r = cfg["riasztas"]
-        mikor, H = valodi_megszakadas([(t, T) for t, T, *_ in pub.valodi], r["felso_hatar_C"], r["hatar_C_perc"])
-        print(f"Valódi halmozott hőterhelés: {H:.2f} °C·perc (határ {r['hatar_C_perc']}); "
+        mikor, H = valodi_megszakadas([(t, T) for t, T, *_ in pub.valodi], r["felso_hatar_C"], valodi_hatar(r))
+        print(f"Valódi halmozott hőterhelés: {H:.2f} °C·perc (valódi határ {valodi_hatar(r)}); "
               + (f"a lánc ténylegesen megszakadt a {mikor / 60:.1f}. percben." if mikor is not None
                  else "a lánc ténylegesen NEM szakadt meg."))
         kliens.publish(pub.t_allapot, "offline", qos=1, retain=True).wait_for_publish(5)
