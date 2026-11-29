@@ -8,3 +8,6 @@ venv/
 .vscode/
 .idea/
 ~$*
+
+# élő futások naplói (gépenként mások)
+results/futas/

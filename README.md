@@ -23,7 +23,7 @@ riasztást takarít meg a halmozott hőterhelésen alapuló szabály, és mennyi
 | 2 | Publikáló → Mosquitto → feliratkozó (működő adatút) | ✅ kész |
 | 3 | Halmozott hőterhelés, riasztási szabályok, beavatkozás | ✅ kész |
 | 4 | Műszerfal | ✅ kész |
-| 5 | Kísérletek, mérések, grafikonok | ⏳ |
+| 5 | Kísérletek, mérések, grafikonok | ✅ kész |
 | 6 | SysML- és architektúraábrák | ⏳ |
 | 7 | Műszaki jelentés, videó | ⏳ |
 
@@ -42,6 +42,8 @@ src/hutolanc/
   publikalo.py            a szimulált mérések küldése MQTT-n, Last Will
   feldolgozo.py           feliratkozó: ellenőrzés, hézag, duplikátum, késleltetés, csend, döntés, CSV-napló
   hoterheles.py           halmozott hőterhelés, a két riasztási szabály, tartalékhűtés-vezérlő
+  kiertekeles.py          mutatók: valódi megszakadás, téves riasztás, késés, észlelés
+experiments/kiserletek.py a dolgozat kísérletei (érzékenység, összehasonlítás, beavatkozás, robusztusság)
 dashboard/index.html      böngészős műszerfal (MQTT WebSocketen, külön szerver nélkül)
 config/mosquitto.conf     broker-beállítás (1883: programok, 9001: WebSocket a műszerfalnak)
 scripts/inditas.bat       broker + feldolgozó + publikáló indítása három ablakban (Windows)
@@ -136,6 +138,47 @@ késleltetés min/medián/p95/p99/max), és a `results/futas/` mappába menti a 
 - a publikáló ablakát bezárva vagy Ctrl+C-vel leállítva a feldolgozó `publikáló OFFLINE`
   (Last Will), majd 30 s után `NINCS ADAT` eseményt jelez;
 - `--kieses 0.1`-gyel a feldolgozó jelzi a kimaradt sorszámokat.
+
+## Kísérletek (5. rész)
+
+```
+python experiments/kiserletek.py            teljes futás (500 szállítmány, kb. 1-2 perc)
+python experiments/kiserletek.py --gyors    próbafuttatás
+```
+Az eredmények (CSV, grafikonok, összefoglaló) a `results/kiserletek/` mappába kerülnek;
+a táblázatok a **[results/kiserletek/EREDMENYEK.md](results/kiserletek/EREDMENYEK.md)** fájlban.
+A futás determinisztikus (rögzített véletlen magok), így ugyanazt az eredményt adja.
+
+**Mit mérünk.** Véletlen, 4 órás szállítmányok (óránként átlagosan 0,5 ajtónyitás, 30%
+eséllyel kompresszorhiba). A *valódi megszakadás* az az időpont, amikor a zajmentes valódi
+hőmérsékletből számolt H eléri a 15 °C·percet. Egy szabály riasztási epizódja *téves*, ha
+véget ért, mielőtt a lánc ténylegesen megszakadt volna (vagy meg sem szakadt); a *helyes*
+riasztás késése a riasztás ideje mínusz a valódi megszakadás ideje (negatív: előbb szólt).
+*Észlelt*: a szállítmány vége előtt riasztott.
+
+**Fő eredmények (500 szállítmány):**
+
+| Változat | Téves riasztás / szállítmány | Téves riasztást kapott szállítmány | Késés medián | Késés max | 120 s-on belül |
+|---|---|---|---|---|---|
+| Küszöbszabály (8 °C) | 3,09 | 77% | −8,1 perc | +0,9 perc | 100% |
+| Halmozott, határ 15 | 0 | 0% | +1,1 perc | +10,0 perc | 83% |
+| Halmozott, mért határ 12 | 0 | 0% | −0,1 perc | +2,3 perc | 97% |
+
+1. **A halmozott szabály megszünteti a téves riasztásokat:** a küszöbszabály szállítmányonként
+   átlagosan 3 téves riasztást ad (ajtónyitások, zaj a 8 °C körül), a halmozott 0-t.
+2. **Biztonsági ráhagyás kell:** ha a szabály ugyanazzal a 15-ös határral dönt, mint a valódi
+   definíció, a megszakadások csak 83%-át jelzi 2 percen belül. Ennek oka a szenzor késése: a
+   60 s-os időállandó lesimítja a rövid kiugrásokat, így a mért H elmarad a valóditól. A mért
+   határt 12-re csökkentve 97% teljesül, és téves riasztás továbbra sincs
+   (érzékenységvizsgálat: `1_erzekenyseg.png`).
+3. **A beavatkozás korai figyelmeztetést igényel:** kompresszorhibánál a tartalék hűtés a
+   figyelmeztetési szinttől függően a szállítmányok 62% (30%-os szint), 38% (50%) vagy 4% (70%)
+   részét menti meg; beavatkozás nélkül egyet sem (`3_beavatkozas.png`).
+4. **Robusztusság:** a 40%-os szenzorkiesés sem rontja a halmozott szabályt, mert a Δt az
+   időbélyegekből jön; a zaj növelése a küszöbszabály téves riasztásait többszörözi
+   (σ = 0,1 → 0,5 °C: 1,5 → 6,5 / szállítmány), a halmozott szabályt nem (`4_robusztussag.png`).
+
+![Összehasonlítás](results/kiserletek/2_osszehasonlitas.png)
 
 ## Műszerfal (4. rész)
 
@@ -268,3 +311,15 @@ játssza le a műszerfalnak, ál-MQTT-klienssel, fej nélküli Chrome-ban. A ké
 | Beavatkozás nélkül, sötét téma | LÁNC MEGSZAKADT; utána az `offline` üzenetre PUBLIKÁLÓ OFFLINE |
 | Adatcsend | a beállított idő után NINCS ADAT a kártyán és a naplóban |
 | Új futás | a visszaeső sorszám tiszta lapot nyit |
+
+## Az 5. rész tesztjei (`tests/test_kiertekeles.py`)
+
+| Teszt | Elvárt viselkedés |
+|---|---|
+| Epizódok | a küszöbszabály be- és kilépései helyes [kezdet, vég) párokat adnak |
+| Osztályozás | megszakadás nélkül minden epizód téves; a megszakadás előtt lezárt epizód téves, az utána következő helyes; a megszakadáskor tartó epizód helyes, negatív késéssel; ha nincs helyes, elmulasztott |
+| Valódi megszakadás | a futásból pontosan a határ átlépésének időpontját adja |
+| Kis minta | a küszöbszabály téves riasztást ad, a halmozott nem; az ok szerinti bontás helyes |
+| Biztonsági ráhagyás | kisebb mért határ kisebb késést ad |
+| Beavatkozás a szimulációban | parancs keletkezik, és a valódi H kisebb lesz |
+| Kiesés | 30% kieséssel is észleli a megszakadást |
