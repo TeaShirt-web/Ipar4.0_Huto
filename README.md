@@ -24,7 +24,7 @@ riasztást takarít meg a halmozott hőterhelésen alapuló szabály, és mennyi
 | 3 | Halmozott hőterhelés, riasztási szabályok, beavatkozás | ✅ kész |
 | 4 | Műszerfal | ✅ kész |
 | 5 | Kísérletek, mérések, grafikonok | ✅ kész |
-| 6 | SysML- és architektúraábrák | ⏳ |
+| 6 | SysML- és architektúraábrák | ✅ kész |
 | 7 | Műszaki jelentés, videó | ⏳ |
 
 ## Mappák
@@ -49,7 +49,8 @@ config/mosquitto.conf     broker-beállítás (1883: programok, 9001: WebSocket 
 scripts/inditas.bat       broker + feldolgozó + publikáló indítása három ablakban (Windows)
 tests/                    pytest tesztek (al_broker.py: memóriában futó ál-broker a tesztekhez)
 results/                  mérési eredmények (CSV, PNG)
-docs/                     témaválasztó adatlap, később ábrák és a jelentés
+docs/                     témaválasztó adatlap, később a jelentés
+docs/abrak/               architektúra, DFD 0, SysML bdd, ibd, stm, sd, req (forrás + PNG/SVG)
 ```
 
 ## Telepítés (Windows)
@@ -139,6 +140,15 @@ késleltetés min/medián/p95/p99/max), és a `results/futas/` mappába menti a 
   (Last Will), majd 30 s után `NINCS ADAT` eseményt jelez;
 - `--kieses 0.1`-gyel a feldolgozó jelzi a kimaradt sorszámokat.
 
+## Tervek és ábrák (6. rész)
+
+Minden ábra forrása és képe a [docs/abrak](docs/abrak/README.md) mappában van: architektúra,
+nulladrendű adatfolyam-ábra, valamint SysML blokkdefiníciós, belső blokk-, állapot-, szekvencia-
+és követelménydiagram. A követelménydiagram minden követelményhez megadja az őt teljesítő
+blokkot és az igazoló tesztet vagy kísérletet.
+
+![Architektúra](docs/abrak/1_architektura.png)
+
 ## Kísérletek (5. rész)
 
 ```
@@ -174,8 +184,7 @@ riasztás késése a riasztás ideje mínusz a valódi megszakadás ideje (negat
 3. **A beavatkozás korai figyelmeztetést igényel:** kompresszorhibánál a tartalék hűtés a
    figyelmeztetési szinttől függően a szállítmányok 65% (30%-os szint), 51% (50%) vagy 11% (70%)
    részét menti meg; beavatkozás nélkül egyet sem (`3_beavatkozas.png`). A rendszer ezért
-   30%-os figyelmeztetési szinttel fut. (A maradék szállítmányoknál a hiba egy ajtónyitással
-   egybeesve gyorsabban emeli a hőterhelést, mint ahogy a tartalék hűtés ellensúlyozni tudja.)
+   30%-os figyelmeztetési szinttel fut.
 4. **Robusztusság:** a 40%-os szenzorkiesés sem rontja a halmozott szabályt, mert a Δt az
    időbélyegekből jön; a zaj növelése a küszöbszabály téves riasztásait többszörözi
    (σ = 0,1 → 0,5 °C: 1,5 → 6,5 / szállítmány), a halmozott szabályt nem (`4_robusztussag.png`).
