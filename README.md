@@ -25,7 +25,7 @@ riasztást takarít meg a halmozott hőterhelésen alapuló szabály, és mennyi
 | 4 | Műszerfal | ✅ kész |
 | 5 | Kísérletek, mérések, grafikonok | ✅ kész |
 | 6 | SysML- és architektúraábrák | ✅ kész |
-| 7 | Műszaki jelentés, videó | ⏳ |
+| 7 | Műszaki jelentés ([PDF](docs/jelentes/Kovacs_Attila_Marcell_JIECIR_muszaki_jelentes.pdf), [Word](docs/jelentes/Kovacs_Attila_Marcell_JIECIR_muszaki_jelentes.docx)); videó | ✅ jelentés · ⏳ videó, valódi brokeres mérés |
 
 ## Mappák
 
@@ -49,7 +49,7 @@ config/mosquitto.conf     broker-beállítás (1883: programok, 9001: WebSocket 
 scripts/inditas.bat       broker + feldolgozó + publikáló indítása három ablakban (Windows)
 tests/                    pytest tesztek (al_broker.py: memóriában futó ál-broker a tesztekhez)
 results/                  mérési eredmények (CSV, PNG)
-docs/                     témaválasztó adatlap, később a jelentés
+docs/                     témaválasztó adatlap; docs/jelentes: a műszaki jelentés (Word + PDF)
 docs/abrak/               architektúra, DFD 0, SysML bdd, ibd, stm, sd, req (forrás + PNG/SVG)
 ```
 
