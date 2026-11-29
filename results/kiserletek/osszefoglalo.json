@@ -1,6 +1,6 @@
 {
-  "datum": "2026-11-29 16:00",
-  "futasido_s": 71.4,
+  "datum": "2026-11-29 16:07",
+  "futasido_s": 66.3,
   "szallitmany_beallitas": {
     "hossz_perc": 240,
     "ajtonyitas_per_ora": 0.5,
@@ -16,7 +16,7 @@
   "osszehasonlitas": {
     "Küszöbszabály (8 °C)": {
       "szabaly": "kuszob",
-      "hatar_C_perc": 15.0,
+      "hatar_C_perc": 12.0,
       "valodi_hatar_C_perc": 15.0,
       "tolerancia_C": 0.0,
       "szallitmany": 500,
@@ -50,7 +50,7 @@
         }
       }
     },
-    "Halmozott, határ 15": {
+    "Halmozott, határ 15 (ráhagyás nélkül)": {
       "szabaly": "halmozott",
       "hatar_C_perc": 15.0,
       "valodi_hatar_C_perc": 15.0,
@@ -86,9 +86,9 @@
         }
       }
     },
-    "Halmozott, mért határ 12": {
+    "Halmozott, mért határ 12 (beállított)": {
       "szabaly": "halmozott",
-      "hatar_C_perc": 12,
+      "hatar_C_perc": 12.0,
       "valodi_hatar_C_perc": 15.0,
       "tolerancia_C": 0.0,
       "szallitmany": 500,
@@ -372,29 +372,29 @@
     {
       "valtozat": "figyelmeztetés 30%-nál",
       "szallitmany": 166,
-      "valodi_megszakadas": 63,
-      "megmentett_arany": 0.62,
-      "valodi_H_median": 11.71,
-      "valodi_H_max": 63.8,
-      "parancs_per_szallitmany": 13.54
+      "valodi_megszakadas": 58,
+      "megmentett_arany": 0.651,
+      "valodi_H_median": 10.71,
+      "valodi_H_max": 61.83,
+      "parancs_per_szallitmany": 13.69
     },
     {
       "valtozat": "figyelmeztetés 50%-nál",
       "szallitmany": 166,
-      "valodi_megszakadas": 103,
-      "megmentett_arany": 0.38,
-      "valodi_H_median": 17.77,
-      "valodi_H_max": 72.74,
-      "parancs_per_szallitmany": 12.33
+      "valodi_megszakadas": 81,
+      "megmentett_arany": 0.512,
+      "valodi_H_median": 14.4,
+      "valodi_H_max": 66.7,
+      "parancs_per_szallitmany": 12.76
     },
     {
       "valtozat": "figyelmeztetés 70%-nál",
       "szallitmany": 166,
-      "valodi_megszakadas": 159,
-      "megmentett_arany": 0.042,
-      "valodi_H_median": 21.93,
-      "valodi_H_max": 81.25,
-      "parancs_per_szallitmany": 11.55
+      "valodi_megszakadas": 147,
+      "megmentett_arany": 0.114,
+      "valodi_H_median": 17.94,
+      "valodi_H_max": 73.57,
+      "parancs_per_szallitmany": 12.01
     }
   ],
   "robusztussag": [

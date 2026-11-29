@@ -161,8 +161,8 @@ riasztás késése a riasztás ideje mínusz a valódi megszakadás ideje (negat
 | Változat | Téves riasztás / szállítmány | Téves riasztást kapott szállítmány | Késés medián | Késés max | 120 s-on belül |
 |---|---|---|---|---|---|
 | Küszöbszabály (8 °C) | 3,09 | 77% | −8,1 perc | +0,9 perc | 100% |
-| Halmozott, határ 15 | 0 | 0% | +1,1 perc | +10,0 perc | 83% |
-| Halmozott, mért határ 12 | 0 | 0% | −0,1 perc | +2,3 perc | 97% |
+| Halmozott, határ 15 (ráhagyás nélkül) | 0 | 0% | +1,1 perc | +10,0 perc | 83% |
+| Halmozott, mért határ 12 (beállított) | 0 | 0% | −0,1 perc | +2,3 perc | 97% |
 
 1. **A halmozott szabály megszünteti a téves riasztásokat:** a küszöbszabály szállítmányonként
    átlagosan 3 téves riasztást ad (ajtónyitások, zaj a 8 °C körül), a halmozott 0-t.
@@ -170,10 +170,12 @@ riasztás késése a riasztás ideje mínusz a valódi megszakadás ideje (negat
    definíció, a megszakadások csak 83%-át jelzi 2 percen belül. Ennek oka a szenzor késése: a
    60 s-os időállandó lesimítja a rövid kiugrásokat, így a mért H elmarad a valóditól. A mért
    határt 12-re csökkentve 97% teljesül, és téves riasztás továbbra sincs
-   (érzékenységvizsgálat: `1_erzekenyseg.png`).
+   (érzékenységvizsgálat: `1_erzekenyseg.png`). **A rendszer ezért ezzel a beállítással fut.**
 3. **A beavatkozás korai figyelmeztetést igényel:** kompresszorhibánál a tartalék hűtés a
-   figyelmeztetési szinttől függően a szállítmányok 62% (30%-os szint), 38% (50%) vagy 4% (70%)
-   részét menti meg; beavatkozás nélkül egyet sem (`3_beavatkozas.png`).
+   figyelmeztetési szinttől függően a szállítmányok 65% (30%-os szint), 51% (50%) vagy 11% (70%)
+   részét menti meg; beavatkozás nélkül egyet sem (`3_beavatkozas.png`). A rendszer ezért
+   30%-os figyelmeztetési szinttel fut. (A maradék szállítmányoknál a hiba egy ajtónyitással
+   egybeesve gyorsabban emeli a hőterhelést, mint ahogy a tartalék hűtés ellensúlyozni tudja.)
 4. **Robusztusság:** a 40%-os szenzorkiesés sem rontja a halmozott szabályt, mert a Δt az
    időbélyegekből jön; a zaj növelése a küszöbszabály téves riasztásait többszörözi
    (σ = 0,1 → 0,5 °C: 1,5 → 6,5 / szállítmány), a halmozott szabályt nem (`4_robusztussag.png`).
@@ -192,7 +194,7 @@ Az MQTT-könyvtárat (mqtt.js) az internetről tölti be, a diagramot maga rajzo
 |---|---|---|
 | Állapotkártya | RENDBEN / FIGYELMEZTETÉS / LÁNC MEGSZAKADT a halmozott szabály szerint; NINCS ADAT, ha a beállított ideig nem jön mérés; PUBLIKÁLÓ OFFLINE (Last Will) | `feldolgozott`, `allapot` |
 | Hőmérséklet | az utolsó mért érték és a szimulációs idő | `feldolgozott` |
-| Halmozott hőterhelés | H a határhoz képest, sávval; a jelölő a figyelmeztetési szint | `feldolgozott` |
+| Halmozott hőterhelés | H a szabály határához (12) képest, sávval; a jelölő a figyelmeztetési szint | `feldolgozott` |
 | Tartalék hűtés | BE / KI (a beavatkozás állapota) | `feldolgozott` |
 | Adatút | végponti késleltetés, kimaradt üzenetek száma | `feldolgozott` |
 | A két szabály | a küszöb- és a halmozott szabály állapota egymás mellett, a küszöbriasztások száma | `feldolgozott` |
@@ -216,7 +218,14 @@ csak nő: ami az árut egyszer érte, az nem „gyógyul meg”.
 | Szabály | Állapotok | Jellemző |
 |---|---|---|
 | Küszöb (alapeset) | `MEGSZAKADT`, amíg T > 8 °C | gyors, de minden ajtónyitásnál, és a zaj miatt 8 °C körül többször is riaszt |
-| Halmozott (javasolt) | `FIGYELMEZTETES` H ≥ 7,5; `MEGSZAKADT` H ≥ 15 °C·perc | kevesebb téves riasztás, később szól |
+| Halmozott (javasolt) | `FIGYELMEZTETES` H ≥ 3,6; `MEGSZAKADT` H ≥ 12 °C·perc (a mért jelen) | téves riasztás nélkül, időben szól |
+
+**A beállítás a mérésekből jön** (5. rész): a lánc megszakadásának *definíciója* a valódi
+hőterhelés 15 °C·perces határa (`valodi_hatar_C_perc`), a szabály viszont a mért jelen már
+**12**-nél riaszt (`hatar_C_perc`), mert a szenzor késése miatt a mért H elmarad a valóditól.
+A figyelmeztetés a szabály határának **30%-ánál** jön (`figyelmeztetes_arany`), mert a
+beavatkozás csak korai élesítéssel hatékony. Kiindulásként mindkét határ 15, a figyelmeztetés
+50% volt; a kísérletek ezt a beállítást is tartalmazzák „ráhagyás nélkül” néven.
 
 **Beavatkozás:** a halmozott szabály figyelmeztetése élesíti a tartalék hűtést, amely
 utána 6 °C felett bekapcsol, 3,5 °C alatt kikapcsol (kétállású szabályozás; folyamatos
@@ -229,13 +238,16 @@ másodpercenkénti valódi hőmérsékletén. A publikáló ezt a futás végén
 `results/futas/<szallitmany>_valodi.csv` fájlba írja; MQTT-n nem megy ki, a feldolgozó
 csak azt látja, amit egy valódi rendszer is látna.
 
-**Első eredmények (alapbeállításokkal):**
+**A három alap-forgatókönyv** (a `tests/test_hoterheles.py` ellenőrzi):
 
-| Forgatókönyv | Küszöbszabály | Halmozott szabály | Valódi lánc |
+| Forgatókönyv | Küszöbszabály | Halmozott szabály (12 / 30%) | Valódi lánc |
 |---|---|---|---|
-| Ajtónyitás (2 perc) | riaszt (téves) | csak figyelmeztet | nem szakadt meg |
-| Kompresszorhiba | riaszt, a zaj miatt többször | riaszt, 55–65 s-mal a valódi megszakadás után | megszakadt |
-| Kompresszorhiba + beavatkozás | riaszt | csak figyelmeztet | nem szakadt meg (H = 14,3 < 15, kis tartalékkal) |
+| Ajtónyitás (2 perc) | riaszt (téves) | csak figyelmeztet | nem szakadt meg (H = 11,1 < 15) |
+| Kompresszorhiba (10 különböző zajjal) | riaszt, a zaj miatt többször | riaszt, 5–35 s-mal a valódi megszakadás **előtt** | megszakadt |
+| Kompresszorhiba + beavatkozás | riaszt | csak figyelmeztet | nem szakadt meg (H = 7,7, bő tartalékkal) |
+
+A kiinduló beállítással (15 / 50%) a kompresszorhibát 55–65 s-mal a megszakadás *után*
+jelezte, és a beavatkozás csak kis tartalékkal (H = 14,3) mentette meg a szállítmányt.
 
 A feldolgozót `--beavatkozas-nelkul` kapcsolóval indítva a tartalék hűtés nem kapcsol be
 (összehasonlításhoz).

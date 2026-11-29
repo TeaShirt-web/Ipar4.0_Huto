@@ -1,8 +1,8 @@
 # Kísérleti eredmények
 
-Automatikusan generálva: `python experiments/kiserletek.py` (2026-11-29 16:00, futásidő 71.4 s).
+Automatikusan generálva: `python experiments/kiserletek.py` (2026-11-29 16:07, futásidő 66.3 s).
 
-Véletlen szállítmányok: 240 perc, átlagosan óránként 0.5 ajtónyitás (0.5–2.0 perc), 30% eséllyel kompresszorhiba. Valódi határ: 15 °C·perc. Késés: a riasztás ideje mínusz a valódi megszakadás ideje (negatív: előbb szólt).
+Véletlen szállítmányok: 240 perc, átlagosan óránként 0.5 ajtónyitás (0.5–2.0 perc), 30% eséllyel kompresszorhiba. Valódi határ: 12 °C·perc. Késés: a riasztás ideje mínusz a valódi megszakadás ideje (negatív: előbb szólt).
 
 ## 1. Érzékenység: a halmozott szabály mért határa (500 szállítmány)
 
@@ -34,8 +34,8 @@ Ajánlott mért határ: **12 °C·perc** (a legnagyobb, amelynél a valódi megs
 | változat | téves / szállítmány | téves riasztást kapott szállítmány | észlelt | késés medián [perc] | késés max [perc] | ≤ 120 s |
 |---|---|---|---|---|---|---|
 | Küszöbszabály (8 °C) | 3.09 | 77% | 100% | -8.1 | +0.9 | 100% |
-| Halmozott, határ 15 | 0.00 | 0% | 94% | +1.1 | +10.0 | 83% |
-| Halmozott, mért határ 12 | 0.00 | 0% | 98% | -0.1 | +2.3 | 97% |
+| Halmozott, határ 15 (ráhagyás nélkül) | 0.00 | 0% | 94% | +1.1 | +10.0 | 83% |
+| Halmozott, mért határ 12 (beállított) | 0.00 | 0% | 98% | -0.1 | +2.3 | 97% |
 
 
 ## 3. Beavatkozás (166 kompresszorhibás szállítmány változatonként)
@@ -45,9 +45,9 @@ Ajánlott mért határ: **12 °C·perc** (a legnagyobb, amelynél a valódi megs
 | változat | valódi megszakadás | megmentett | H medián | H max | parancs / szállítmány |
 |---|---|---|---|---|---|
 | nincs beavatkozás | 166 / 166 | 0% | 957.50 | 1792.17 | 0.00 |
-| figyelmeztetés 30%-nál | 63 / 166 | 62% | 11.71 | 63.80 | 13.54 |
-| figyelmeztetés 50%-nál | 103 / 166 | 38% | 17.77 | 72.74 | 12.33 |
-| figyelmeztetés 70%-nál | 159 / 166 | 4% | 21.93 | 81.25 | 11.55 |
+| figyelmeztetés 30%-nál | 58 / 166 | 65% | 10.71 | 61.83 | 13.69 |
+| figyelmeztetés 50%-nál | 81 / 166 | 51% | 14.40 | 66.70 | 12.76 |
+| figyelmeztetés 70%-nál | 147 / 166 | 11% | 17.94 | 73.57 | 12.01 |
 
 
 ## 4. Robusztusság (166 szállítmány beállításonként)
